@@ -1460,6 +1460,31 @@ input:checked + .toggleSwitchSlider:before { background: var(--night); }
     color: var(--text-red);
 }
 .settingsAuthAccountLogOut:hover { background: rgba(255, 138, 154, 0.18); color: #ffd1d8; }
+.settingsDangerButton {
+    flex-shrink: 0;
+    padding: 8px 16px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 138, 154, 0.55);
+    background: rgba(255, 138, 154, 0.08);
+    color: var(--text-red);
+    font: 600 13px/1.2 var(--font-ui);
+    white-space: nowrap;
+    cursor: pointer;
+    outline: none;
+}
+.settingsDangerButton:hover, .settingsDangerButton:focus-visible { background: rgba(255, 138, 154, 0.18); color: #ffd1d8; }
+#settingsCleanReinstallContainer { gap: 24px; }
+#settingsCleanReinstallContainer .settingsFieldDesc { line-height: 1.5; }
+#overlayDesc code {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 3px 8px;
+    border-radius: 8px;
+    background: rgba(13, 10, 34, 0.6);
+    color: var(--moonlight);
+    font: 500 12px/1.4 Consolas, 'Courier New', monospace;
+    word-break: break-all;
+}
 .settingsAddAuthAccount { color: var(--lavender) !important; background: none !important; }
 .settingsAddAuthAccount:hover { color: var(--moon) !important; }
 .settingsAuthAccountTypeHeader { border-bottom: 1px solid rgba(181, 152, 255, 0.18); box-shadow: none; }

@@ -335,6 +335,12 @@ settingsNavDone.onclick = () => {
     switchView(getCurrentView(), VIEWS.landing)
 }
 
+/* Launcher tab: clean reinstall of the client (see landing.js). */
+document.getElementById('settingsCleanReinstallButton').onclick = e => {
+    e.target.blur()
+    promptCleanReinstall()
+}
+
 /**
  * Account Management Tab
  */

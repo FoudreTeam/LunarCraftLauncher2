@@ -1,6 +1,6 @@
 {
   "name": "lunarcraftlauncher",
-  "version": "2.1.7",
+  "version": "2.1.8",
   "productName": "LunarCraft Launcher",
   "description": "Launcher officiel de LunarCraft",
   "author": "FoudreTeam",
@@ -49,5 +49,8 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/FoudreTeam/LunarCraftLauncher2.git"
+  },
+  "allowScripts": {
+    "electron-winstaller@5.4.0": true
   }
 }

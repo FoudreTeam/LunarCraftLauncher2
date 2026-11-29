@@ -35,6 +35,10 @@ const {
     LaunchCancelledError,
     SmartMojangIndexProcessor
 }                             = require('./assets/js/smartrepair')
+const {
+    planCleanReinstall,
+    runCleanReinstall
+}                             = require('./assets/js/cleanreinstall')
 
 // Launch Elements
 const launch_content          = document.getElementById('launch_content')
@@ -213,6 +217,9 @@ async function ensureAccountReady(){
 }
 
 document.getElementById('launch_button').addEventListener('click', async e => {
+    if(reinstallInProgress){
+        return
+    }
     loggerLanding.info('Launching game..')
     launchCancelled = false
     setLaunchCancellable(true)
@@ -673,18 +680,33 @@ async function useLauncherJava(serv){
 function onGameCrash(serv, code){
     toggleLaunchArea(false)
 
-    const currentJava = ConfigManager.getJavaExecutable(serv.rawServer.id)
-    if(isLauncherManagedJava(currentJava)){
-        // Already on the launcher's Java: switching would change nothing.
-        loggerLanding.info('Game crashed while using the launcher\'s Java, nothing to offer.')
-        return
-    }
-
     const win = remote.getCurrentWindow()
     if(win.isMinimized()){
         win.restore()
     }
     win.focus()
+
+    const currentJava = ConfigManager.getJavaExecutable(serv.rawServer.id)
+    if(isLauncherManagedJava(currentJava)){
+        // Already on the launcher's Java: the client files are the next suspect.
+        loggerLanding.info('Game crashed while using the launcher\'s Java, offering a clean reinstall.')
+        setOverlayContent(
+            Lang.queryJS('landing.gameCrash.title'),
+            Lang.queryJS('landing.gameCrash.reinstallMessage', { code, folder: escapeHTML(ConfigManager.getDataDirectory()) }),
+            Lang.queryJS('landing.gameCrash.reinstall'),
+            Lang.queryJS('landing.gameCrash.dismiss')
+        )
+        setOverlayHandler(async () => {
+            toggleOverlay(false)
+            await $('#overlayContainer').promise()
+            await cleanReinstall()
+        })
+        setDismissHandler(() => {
+            toggleOverlay(false)
+        })
+        toggleOverlay(true, true)
+        return
+    }
 
     setOverlayContent(
         Lang.queryJS('landing.gameCrash.title'),
@@ -723,6 +745,151 @@ function onGameCrash(serv, code){
         toggleOverlay(false)
     })
     toggleOverlay(true, true)
+}
+
+/* Clean reinstall */
+
+let reinstallInProgress = false
+
+function isGameRunning(){
+    return proc != null && proc.exitCode == null && proc.signalCode == null
+}
+
+function showReinstallInfo(title, desc){
+    setOverlayContent(title, desc, Lang.queryJS('landing.cleanReinstall.okay'))
+    setOverlayHandler(null)
+    toggleOverlay(true)
+}
+
+/**
+ * Settings button: ask for confirmation first, then reinstall.
+ */
+async function promptCleanReinstall(){
+    if(isGameRunning()){
+        showReinstallInfo(Lang.queryJS('landing.cleanReinstall.busyTitle'), Lang.queryJS('landing.cleanReinstall.gameRunning'))
+        return
+    }
+    if(reinstallInProgress || document.getElementById('landingContainer').hasAttribute('launching')){
+        showReinstallInfo(Lang.queryJS('landing.cleanReinstall.busyTitle'), Lang.queryJS('landing.cleanReinstall.launchRunning'))
+        return
+    }
+    setOverlayContent(
+        Lang.queryJS('landing.cleanReinstall.confirmTitle'),
+        Lang.queryJS('landing.cleanReinstall.confirmMessage', { folder: escapeHTML(ConfigManager.getDataDirectory()) }),
+        Lang.queryJS('landing.cleanReinstall.confirm'),
+        Lang.queryJS('landing.cleanReinstall.cancel')
+    )
+    setOverlayHandler(async () => {
+        toggleOverlay(false)
+        await $('#overlayContainer').promise()
+        await cleanReinstall()
+    })
+    setDismissHandler(() => {
+        toggleOverlay(false)
+    })
+    toggleOverlay(true, true)
+}
+
+/**
+ * Delete the client's files (the .lunarcraft folder), download the launcher's
+ * Java again if it was in use, then offer to launch (which downloads the rest).
+ * The accounts and the launcher settings are kept.
+ */
+async function cleanReinstall(){
+    if(reinstallInProgress){
+        return
+    }
+    if(isGameRunning()){
+        showReinstallInfo(Lang.queryJS('landing.cleanReinstall.busyTitle'), Lang.queryJS('landing.cleanReinstall.gameRunning'))
+        return
+    }
+    reinstallInProgress = true
+    try {
+        // Save pending settings (e.g. a new data directory) and show the progress on the main screen.
+        if(getCurrentView() === VIEWS.settings){
+            fullSettingsSave()
+            await new Promise(resolve => switchView(VIEWS.settings, VIEWS.landing, 500, 500, () => {}, resolve))
+        }
+
+        let plan
+        try {
+            plan = planCleanReinstall({
+                dataDirectory: ConfigManager.getDataDirectory(),
+                defaultDataDirectory: ConfigManager.getDataDirectory(true),
+                launcherDirectory: ConfigManager.getLauncherDirectory()
+            })
+        } catch(err) {
+            loggerLanding.error('Clean reinstall refused', err)
+            showLaunchFailure(Lang.queryJS('landing.cleanReinstall.failureTitle'), escapeHTML(err.message))
+            return
+        }
+
+        const distro = await DistroAPI.getDistribution()
+        const serv = distro.getServerById(ConfigManager.getSelectedServer())
+
+        // Servers that use the launcher's Java: it is deleted with the folder,
+        // so forget it now (and download it again below for the selected server).
+        let redownloadJava = false
+        for(const s of distro.servers){
+            if(isLauncherManagedJava(ConfigManager.getJavaExecutable(s.rawServer.id))){
+                ConfigManager.setJavaExecutable(s.rawServer.id, null)
+                if(serv != null && s.rawServer.id === serv.rawServer.id){
+                    redownloadJava = true
+                }
+            }
+        }
+        ConfigManager.save()
+
+        setLaunchCancellable(false)
+        toggleLaunchArea(true)
+        setLaunchPercentage(0)
+        setLaunchDetails(Lang.queryJS('landing.cleanReinstall.deleting'))
+        loggerLanding.info(`Clean reinstall: deleting ${plan.targets.join(', ')}`)
+
+        const { failed } = await runCleanReinstall(plan)
+        if(failed.length > 0){
+            loggerLanding.error('Clean reinstall: could not delete', failed)
+            toggleLaunchArea(false)
+            showLaunchFailure(
+                Lang.queryJS('landing.cleanReinstall.failureTitle'),
+                Lang.queryJS('landing.cleanReinstall.failureLocked', { paths: failed.map(escapeHTML).join('<br>') })
+            )
+            return
+        }
+        setLaunchPercentage(100)
+
+        if(redownloadJava){
+            try {
+                await useLauncherJava(serv)
+            } catch(err) {
+                // The normal launch will offer to download it again.
+                loggerLanding.error('Clean reinstall: could not download the launcher\'s Java again', err)
+                remote.getCurrentWindow().setProgressBar(-1)
+            }
+        }
+        toggleLaunchArea(false)
+
+        setOverlayContent(
+            Lang.queryJS('landing.cleanReinstall.doneTitle'),
+            Lang.queryJS('landing.cleanReinstall.doneMessage'),
+            Lang.queryJS('landing.cleanReinstall.launchNow'),
+            Lang.queryJS('landing.cleanReinstall.later')
+        )
+        setOverlayHandler(() => {
+            toggleOverlay(false)
+            document.getElementById('launch_button').click()
+        })
+        setDismissHandler(() => {
+            toggleOverlay(false)
+        })
+        toggleOverlay(true, true)
+    } catch(err) {
+        loggerLanding.error('Error during the clean reinstall', err)
+        toggleLaunchArea(false)
+        showLaunchFailure(Lang.queryJS('landing.cleanReinstall.failureTitle'), Lang.queryJS('landing.cleanReinstall.failureText'))
+    } finally {
+        reinstallInProgress = false
+    }
 }
 
 // Keep reference to Minecraft Process
