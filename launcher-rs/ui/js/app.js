@@ -15,7 +15,7 @@ const state = {
     status: null,
     news: [],
     launching: false,
-    inGame: false,
+    running: new Set(),
     update: null,
     gameLog: [],
 };
@@ -214,7 +214,9 @@ async function boot() {
     try {
         const [info, settings, accounts] = await Promise.all([invoke('app_info'), invoke('get_settings'), invoke('get_accounts')]);
         state.info = info; state.settings = settings; state.accounts = accounts;
+        document.body.classList.toggle('mac', info.os === 'osx');
         applyCalm();
+        for (const uuid of await invoke('running_games')) state.running.add(uuid);
         const server = await invoke('server_info', { refresh: true });
         state.server = server;
     } catch (e) {
@@ -274,6 +276,7 @@ function renderAccount() {
     const a = selectedAccount();
     $('accName').textContent = a ? a.name : '—';
     if (a) setAvatar($('accAvatar'), a.uuid, a.name, 64);
+    if (moon) refreshPlayUi();
 }
 
 async function reloadAccounts() {
@@ -298,7 +301,8 @@ function toggleAccountMenu(force) {
                 await reloadAccounts();
                 toast(`Compte ${a.name} sélectionné`);
             },
-        }, img, a.name, a.uuid === state.accounts.selected ? icon('check', 'check') : null));
+        }, img, a.name, state.running.has(a.uuid) ? el('span', { class: 'badge playing' }, 'En jeu') : null,
+            a.uuid === state.accounts.selected ? icon('check', 'check') : null));
     }
     menu.append(el('hr'));
     menu.append(el('button', { class: 'item', onclick: () => { toggleAccountMenu(false); openLogin(true); } }, icon('plus', 'ic'), 'Ajouter un compte'));
@@ -503,11 +507,26 @@ function setPlayUi(mode) {
     $('logBtn').classList.toggle('hidden', mode !== 'ingame');
     $('progress').classList.toggle('on', mode === 'busy');
     if (mode === 'idle') {
+        const others = state.running.size;
         $('phaseTitle').textContent = 'Prêt à jouer';
-        $('phaseSub').textContent = state.info?.launchedOnce ? 'La lune vous attend.' : 'Premier lancement : le jeu sera téléchargé (environ 1 Go).';
+        $('phaseSub').textContent = others > 0
+            ? `${others} partie${others > 1 ? 's' : ''} en cours avec un autre compte.`
+            : state.info?.launchedOnce ? 'La lune vous attend.' : 'Premier lancement : le jeu sera téléchargé (environ 1 Go).';
         moon.set(1);
         btn.setAttribute('aria-label', 'Jouer');
+    } else if (mode === 'ingame') {
+        moon.set(1);
+        const a = selectedAccount();
+        $('phaseTitle').textContent = 'En jeu';
+        $('phaseSub').textContent = `${a ? a.name : 'Ce compte'} joue sur LunarCraft ✦ Choisissez un autre compte pour lancer une autre partie.`;
+        btn.setAttribute('aria-label', 'Journal du jeu');
     }
+}
+
+/** Met le bouton Jouer dans l'état du compte sélectionné. */
+function refreshPlayUi() {
+    if (state.launching) return;
+    setPlayUi(state.running.has(state.accounts.selected) ? 'ingame' : 'idle');
 }
 
 function onLaunchProgress(p) {
@@ -528,7 +547,8 @@ function onLaunchProgress(p) {
 
 async function play() {
     if (state.launching) return;
-    if (state.inGame) return openGameLog();
+    if (state.running.has(state.accounts.selected)) return openGameLog(state.accounts.selected);
+    const launchedFor = state.accounts.selected;
     state.launching = true;
     state.gameLog = [];
     moon.set(0, true);
@@ -538,14 +558,17 @@ async function play() {
     $('progressBar').style.width = '1%';
     try {
         await invoke('launch_game');
-        moon.set(1);
-        $('phaseTitle').textContent = 'Minecraft démarre';
-        $('phaseSub').textContent = 'La fenêtre du jeu va s\'ouvrir dans un instant…';
-        state.inGame = true;
-        setPlayUi('ingame');
+        state.running.add(launchedFor);
+        state.launching = false;
+        refreshPlayUi();
+        if (state.accounts.selected === launchedFor) {
+            $('phaseTitle').textContent = 'Minecraft démarre';
+            $('phaseSub').textContent = 'La fenêtre du jeu va s\'ouvrir dans un instant…';
+        }
     } catch (e) {
         const err = asError(e);
-        setPlayUi('idle');
+        state.launching = false;
+        refreshPlayUi();
         handleLaunchError(err);
     } finally {
         state.launching = false;
@@ -580,17 +603,13 @@ function handleLaunchError(err) {
 }
 
 function onGameState(s) {
-    if (s === 'running') {
-        state.inGame = true;
-        setPlayUi('ingame');
-        $('phaseTitle').textContent = 'En jeu';
-        $('phaseSub').textContent = 'Bonne partie sur LunarCraft ✦';
-    }
+    state.running.add(s.uuid);
+    refreshPlayUi();
 }
 
 function onGameExit(ex) {
-    state.inGame = false;
-    setPlayUi('idle');
+    state.running.delete(ex.uuid);
+    refreshPlayUi();
     refreshStatus();
     if (ex.crashed) showCrash(ex);
 }
@@ -626,18 +645,22 @@ function showCrash(ex) {
     actions.push({ label: 'Copier le journal', kind: 'ghost', onClick: async () => { await navigator.clipboard.writeText(ex.logTail.join('\n')); toast('Journal copié'); return false; } });
     actions.push({ label: 'Fermer', kind: 'gold' });
     const box = logBox(ex.logTail);
-    modal({ title: 'Le jeu s\'est arrêté', body, icon: 'warn', tone: 'danger', wide: true, extra: box, actions });
+    const multi = state.accounts.accounts.length > 1;
+    modal({ title: multi ? `Le jeu de ${ex.name} s'est arrêté` : 'Le jeu s\'est arrêté', body, icon: 'warn', tone: 'danger', wide: true, extra: box, actions });
     setTimeout(() => { box.scrollTop = box.scrollHeight; }, 50);
 }
 
 let liveLog = null;
+let liveLogUuid = null;
 
-async function openGameLog() {
-    const lines = await invoke('game_log');
+async function openGameLog(uuid = state.accounts.selected) {
+    const lines = await invoke('game_log', { uuid });
     const box = logBox(lines, true);
     liveLog = box;
+    liveLogUuid = uuid;
+    const acc = state.accounts.accounts.find(a => a.uuid === uuid);
     const m = modal({
-        title: 'Journal du jeu', body: '', icon: 'terminal', tone: 'info', wide: true, extra: box,
+        title: acc && state.accounts.accounts.length > 1 ? `Journal du jeu · ${acc.name}` : 'Journal du jeu', body: '', icon: 'terminal', tone: 'info', wide: true, extra: box,
         actions: [
             { label: 'Dossier des journaux', kind: 'ghost', left: true, onClick: () => { invoke('open_folder', { kind: 'logs' }); return false; } },
             { label: 'Fermer', kind: 'gold', onClick: () => { liveLog = null; } },
@@ -680,7 +703,7 @@ function showUpdate() {
 }
 
 async function installUpdate() {
-    if (state.launching || state.inGame) {
+    if (state.launching || state.running.size > 0) {
         toast('Attendez la fin de la partie pour mettre à jour', 'info');
         return;
     }
@@ -749,7 +772,7 @@ function switchTab(tab) {
     settingsTab = tab;
     for (const t of document.querySelectorAll('.tab')) t.classList.toggle('on', t.dataset.tab === tab);
     const pane = $('settingsPane');
-    pane.replaceChildren(el('button', { class: 'icon-btn pane-close', title: 'Fermer', onclick: closeSettings }, icon('close')));
+    pane.replaceChildren();
     const section = el('section');
     ({ account: tabAccount, game: tabGame, java: tabJava, mods: tabMods, launcher: tabLauncher, about: tabAbout })[tab](section);
     pane.append(section);
@@ -975,9 +998,10 @@ function bindUi() {
     $('loginBack').addEventListener('click', () => { showView('home'); });
     $('playBtn').addEventListener('click', play);
     $('cancelBtn').addEventListener('click', () => { $('phaseTitle').textContent = 'Annulation…'; invoke('cancel_launch'); });
-    $('logBtn').addEventListener('click', openGameLog);
+    $('logBtn').addEventListener('click', () => openGameLog());
     $('openSettings').addEventListener('click', () => openSettings('account'));
     $('settingsBackdrop').addEventListener('click', closeSettings);
+    $('settingsClose').addEventListener('click', closeSettings);
     $('accountChip').addEventListener('click', e => { e.stopPropagation(); toggleAccountMenu(); });
     document.addEventListener('click', e => { if (!e.target.closest('#accountMenu')) toggleAccountMenu(false); });
     $('newsRefresh').addEventListener('click', refreshNews);
@@ -992,7 +1016,7 @@ function bindUi() {
     listen('auth://begin', () => $('loginSteps').classList.remove('hidden'));
     listen('game://state', onGameState);
     listen('game://exit', onGameExit);
-    listen('game://log', lines => { if (liveLog && document.body.contains(liveLog)) appendLog(liveLog, lines); });
+    listen('game://log', g => { if (liveLog && liveLogUuid === g.uuid && document.body.contains(liveLog)) appendLog(liveLog, g.lines); });
     listen('update://progress', ([done, total]) => {
         const pill = $('updatePill');
         pill.querySelector('.bar').style.width = `${total ? (done / total) * 100 : 0}%`;

@@ -70,7 +70,7 @@ ui/             interface (HTML/CSS/JS, sans étape de compilation)
    et plus grandes que la dernière version publiée, ex. `3.0.1`).
 2. Pousser sur GitHub, puis onglet **Actions → Launcher Rust → Run workflow**.
 3. Une release en **brouillon** est créée avec `LunarCraft-Launcher-setup-<version>.exe`,
-   `latest.yml`, l'AppImage et `latest-linux.yml`. La publier : tous les launchers se mettent à jour.
+   `latest.yml`, l'AppImage + `latest-linux.yml` et le DMG macOS (Intel et Apple Silicon) + `latest-mac.yml`. La publier : tous les launchers se mettent à jour.
 
 Compatibilité : l'ancien launcher (Electron, 2.x) lit le même `latest.yml`. Quand la 3.0.0 est
 publiée, il la télécharge et lance son installeur, qui désinstalle proprement l'ancien launcher
@@ -78,3 +78,22 @@ publiée, il la télécharge et lance son installeur, qui désinstalle propremen
 à jour tout seul par le même mécanisme.
 
 Une fois la 3.0.0 publiée, l'ancien workflow `build.yml` (Electron) n'est plus utile.
+
+## macOS
+
+- Le DMG est universel (Mac Intel et Apple Silicon). Java (Temurin) et les bibliothèques natives
+  de Minecraft sont choisis automatiquement selon le processeur.
+- L'application n'est pas signée par un compte développeur Apple : au premier lancement, faire
+  clic droit sur l'application → **Ouvrir** (ou Réglages Système → Confidentialité et sécurité →
+  « Ouvrir quand même »). Une signature Apple (99 $/an) supprimerait cet avertissement.
+- Mises à jour : le launcher télécharge le nouveau DMG et l'ouvre ; il suffit de glisser
+  l'application dans Applications.
+
+## Watchdog AntiCheat et les mods intégrés (« jar-in-jar »)
+
+Watchdog envoie au serveur, pour chaque mod, `MD5(taille du fichier)-modid`. Pour les mods
+intégrés dans un autre jar (cumulus_menus, nitrogen_internals, cryptic_registry,
+puzzlesaccessapi, mixinsquared…), le « fichier » n'existe pas sur le disque : Watchdog mesure
+alors la taille du **dossier de travail du jeu**. Sous Windows elle vaut toujours 0
+(`CFCD208495D565EF66E7DFF9F98764DA-<modid>`), sous macOS et Linux elle dépend du dossier :
+les joueurs Mac/Linux sont donc refusés pour ces 5 mods, quel que soit le launcher.

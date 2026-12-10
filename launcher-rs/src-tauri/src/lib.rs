@@ -306,9 +306,6 @@ async fn get_news(state: State<'_, AppState>) -> AppResult<Vec<news::NewsItem>> 
 
 #[tauri::command]
 async fn launch_game(app: AppHandle, state: State<'_, AppState>) -> AppResult<()> {
-    if state.game_running() {
-        return Err(AppError::new("game-running", "Déjà en jeu", "Minecraft est déjà lancé."));
-    }
     let token = {
         let mut slot = state.launch.lock();
         if slot.is_some() {
@@ -336,13 +333,14 @@ fn cancel_launch(state: State<'_, AppState>) {
 }
 
 #[tauri::command]
-fn game_log(state: State<'_, AppState>) -> Vec<String> {
-    state.game.lock().as_ref().map(|g| g.log.lock().iter().cloned().collect()).unwrap_or_default()
+fn game_log(state: State<'_, AppState>, uuid: String) -> Vec<String> {
+    state.games.lock().get(&uuid).map(|g| g.log.lock().iter().cloned().collect()).unwrap_or_default()
 }
 
+/// Comptes actuellement en jeu.
 #[tauri::command]
-fn game_running(state: State<'_, AppState>) -> bool {
-    state.game_running()
+fn running_games(state: State<'_, AppState>) -> Vec<String> {
+    state.games.lock().keys().cloned().collect()
 }
 
 // ---------------------------------------------------------------------------
@@ -563,7 +561,7 @@ pub fn run() {
             launch_game,
             cancel_launch,
             game_log,
-            game_running,
+            running_games,
             open_folder,
             open_crash_report,
             open_url,

@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use parking_lot::Mutex;
@@ -16,8 +17,8 @@ pub struct AppState {
     pub index: Arc<FileIndex>,
     /// Lancement en cours de préparation (annulable).
     pub launch: Mutex<Option<CancellationToken>>,
-    /// Partie en cours.
-    pub game: Mutex<Option<GameHandle>>,
+    /// Parties en cours, par compte (plusieurs comptes peuvent jouer en même temps).
+    pub games: Mutex<HashMap<String, GameHandle>>,
     distro: tokio::sync::Mutex<Option<(Distribution, bool)>>,
     pub update: Mutex<Option<UpdateInfo>>,
     /// Connexion Microsoft en cours (une seule fenêtre à la fois).
@@ -37,7 +38,7 @@ impl AppState {
             http,
             index: FileIndex::load(),
             launch: Mutex::new(None),
-            game: Mutex::new(None),
+            games: Mutex::new(HashMap::new()),
             distro: tokio::sync::Mutex::new(None),
             update: Mutex::new(None),
             login_open: Mutex::new(false),
@@ -69,6 +70,6 @@ impl AppState {
     }
 
     pub fn game_running(&self) -> bool {
-        self.game.lock().is_some()
+        !self.games.lock().is_empty()
     }
 }

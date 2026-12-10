@@ -57,6 +57,13 @@ pub async fn run(app: AppHandle, cancel: CancellationToken) -> AppResult<()> {
     // 1. Compte.
     emit(&app, "account", "Vérification du compte", "", 1.0, None);
     let account = ensure_account(&app, &state).await?;
+    if state.games.lock().contains_key(&account.uuid) {
+        return Err(AppError::new(
+            "game-running",
+            "Déjà en jeu",
+            format!("{} est déjà en jeu. Choisissez un autre compte pour lancer une deuxième partie.", account.name),
+        ));
+    }
     check(&cancel)?;
 
     // 2. Distribution.
@@ -155,7 +162,8 @@ pub async fn run(app: AppHandle, cancel: CancellationToken) -> AppResult<()> {
         None => None,
     };
     let instance = gp.instance(&server.id);
-    let natives_dir = instance.join("natives");
+    // Dossier des natives propre à chaque compte : plusieurs parties peuvent tourner en même temps.
+    let natives_dir = instance.join("natives").join(short_id(&account.uuid));
     mojang::extract_natives(&vanilla.natives, &natives_dir)?;
 
     let classpath = build_classpath(&gp, &server, &vanilla, &server_files, forge_json.is_some());
@@ -406,17 +414,39 @@ pub fn build_args(ctx: &ArgsCtx) -> Vec<String> {
 pub struct GameHandle {
     pub log: Arc<Mutex<VecDeque<String>>>,
     #[allow(dead_code)]
+    pub name: String,
+    #[allow(dead_code)]
     pub pid: Option<u32>,
 }
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameExit {
+    pub uuid: String,
+    pub name: String,
     pub code: Option<i32>,
     pub crashed: bool,
     pub crash_report: Option<String>,
     pub log_tail: Vec<String>,
     pub duration_secs: u64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GameState {
+    pub uuid: String,
+    pub state: &'static str,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GameLog {
+    pub uuid: String,
+    pub lines: Vec<String>,
+}
+
+fn short_id(uuid: &str) -> String {
+    uuid.chars().filter(|c| c.is_ascii_alphanumeric()).take(12).collect()
 }
 
 const LOG_KEEP: usize = 3000;
@@ -453,8 +483,10 @@ async fn start_game(app: &AppHandle, java: &Path, instance: &Path, args: Vec<Str
     })?;
     let started_at = SystemTime::now();
     let log: Arc<Mutex<VecDeque<String>>> = Arc::new(Mutex::new(VecDeque::with_capacity(LOG_KEEP)));
-    *state.game.lock() = Some(GameHandle { log: log.clone(), pid: child.id() });
-    let _ = app.emit("game://state", "starting");
+    let uuid = account.uuid.clone();
+    let name = account.name.clone();
+    state.games.lock().insert(uuid.clone(), GameHandle { log: log.clone(), pid: child.id(), name: name.clone() });
+    let _ = app.emit("game://state", GameState { uuid: uuid.clone(), state: "starting" });
 
     let pending: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
     let ready = CancellationToken::new();
@@ -489,13 +521,14 @@ async fn start_game(app: &AppHandle, java: &Path, instance: &Path, args: Vec<Str
     let flusher = {
         let app = app.clone();
         let pending = pending.clone();
+        let uuid = uuid.clone();
         let stop = CancellationToken::new();
         let stop2 = stop.clone();
         let handle = tokio::spawn(async move {
             loop {
                 let batch: Vec<String> = std::mem::take(&mut *pending.lock());
                 if !batch.is_empty() {
-                    let _ = app.emit("game://log", batch);
+                    let _ = app.emit("game://log", GameLog { uuid: uuid.clone(), lines: batch });
                 }
                 tokio::select! {
                     _ = stop2.cancelled() => break,
@@ -510,16 +543,17 @@ async fn start_game(app: &AppHandle, java: &Path, instance: &Path, args: Vec<Str
     {
         let app = app.clone();
         let ready = ready.clone();
+        let uuid = uuid.clone();
         tokio::spawn(async move {
             tokio::select! {
                 _ = ready.cancelled() => {}
                 _ = tokio::time::sleep(Duration::from_secs(120)) => {}
             }
             let st = app.state::<AppState>();
-            if st.game.lock().is_none() {
+            if !st.games.lock().contains_key(&uuid) {
                 return;
             }
-            let _ = app.emit("game://state", "running");
+            let _ = app.emit("game://state", GameState { uuid: uuid.clone(), state: "running" });
             let hide = st.config.lock().settings.launcher.hide_while_playing;
             if hide {
                 if let Some(w) = app.get_webview_window("main") {
@@ -545,27 +579,31 @@ async fn start_game(app: &AppHandle, java: &Path, instance: &Path, args: Vec<Str
             let crash_report = newest_crash_report(&instance, started_at);
             let crashed = code != Some(0) || crash_report.is_some();
             let tail: Vec<String> = {
-                let st = app.state::<AppState>();
-                let g = st.game.lock();
-                g.as_ref()
-                    .map(|g| {
-                        let l = g.log.lock();
-                        l.iter().skip(l.len().saturating_sub(80)).cloned().collect()
-                    })
-                    .unwrap_or_default()
+                let l = log.lock();
+                l.iter().skip(l.len().saturating_sub(80)).cloned().collect()
             };
-            tracing::info!("Minecraft s'est arrêté (code {code:?}, {duration} s)");
-            app.state::<AppState>().game.lock().take();
-            if let Some(w) = app.get_webview_window("main") {
-                let _ = w.unminimize();
-                let _ = w.show();
-                if crashed {
-                    let _ = w.set_focus();
+            tracing::info!("Minecraft ({name}) s'est arrêté (code {code:?}, {duration} s)");
+            let others = {
+                let st = app.state::<AppState>();
+                let mut games = st.games.lock();
+                games.remove(&uuid);
+                !games.is_empty()
+            };
+            // On revient au launcher quand plus aucune partie ne tourne, ou si celle-ci a planté.
+            if crashed || !others {
+                if let Some(w) = app.get_webview_window("main") {
+                    let _ = w.unminimize();
+                    let _ = w.show();
+                    if crashed {
+                        let _ = w.set_focus();
+                    }
                 }
             }
             let _ = app.emit(
                 "game://exit",
                 GameExit {
+                    uuid,
+                    name,
                     code,
                     crashed,
                     crash_report: crash_report.map(|p| p.to_string_lossy().to_string()),
