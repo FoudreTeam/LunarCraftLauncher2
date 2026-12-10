@@ -1,0 +1,1764 @@
+{
+  "version": "1.0.0",
+  "rss": "https://dl.foudremagic.fr/rss_lc.xml",
+  "discord": {
+    "clientId": "<FILL IN OR REMOVE DISCORD OBJECT>",
+    "smallImageText": "<FILL IN OR REMOVE DISCORD OBJECT>",
+    "smallImageKey": "<FILL IN OR REMOVE DISCORD OBJECT>"
+  },
+  "servers": [
+    {
+      "id": "LunarCraft-live",
+      "name": "LunarCraft",
+      "description": "LunarCraft survie moddée",
+      "icon": "https://dl.foudremagic.fr/servers/lunarcraft-live/server-icon.png",
+      "version": "2.0.0",
+      "address": "lcproxy.foudremagic.fr",
+      "minecraftVersion": "1.20.1",
+      "discord": {
+        "shortId": "<FILL IN OR REMOVE DISCORD OBJECT>",
+        "largeImageText": "<FILL IN OR REMOVE DISCORD OBJECT>",
+        "largeImageKey": "<FILL IN OR REMOVE DISCORD OBJECT>"
+      },
+      "mainServer": true,
+      "autoconnect": false,
+      "modules": [
+        {
+          "id": "net.minecraftforge:lowcodelanguage:1.20.1-47.4.28",
+          "name": "Minecraft Forge (lowcodelanguage)",
+          "type": "ForgeHosted",
+          "classpath": true,
+          "artifact": {
+            "size": 7394,
+            "MD5": "47e6805885dfb295beba801e763c3435",
+            "url": "https://dl.foudremagic.fr/repo/lib/net/minecraftforge/lowcodelanguage/1.20.1-47.4.28/lowcodelanguage-1.20.1-47.4.28.jar"
+          },
+          "subModules": [
+            {
+              "id": "1.20.1-47.4.28",
+              "name": "Minecraft Forge (version.json)",
+              "type": "VersionManifest",
+              "artifact": {
+                "size": 16629,
+                "MD5": "384e730fa46ecdc3552876d65094cc2b",
+                "url": "https://dl.foudremagic.fr/repo/versions/1.20.1-47.4.28/1.20.1-47.4.28.json"
+              }
+            },
+            {
+              "id": "net.minecraftforge:fmlcore:1.20.1-47.4.28",
+              "name": "Minecraft Forge (fmlcore)",
+              "type": "Library",
+              "classpath": true,
+              "artifact": {
+                "size": 118908,
+                "MD5": "30df1efd5e51e01c88f71eb63caedbfb",
+                "url": "https://dl.foudremagic.fr/repo/lib/net/minecraftforge/fmlcore/1.20.1-47.4.28/fmlcore-1.20.1-47.4.28.jar"
+              },
+              "subModules": []
+            },
+            {
+              "id": "net.minecraftforge:fmlearlydisplay:1.20.1-47.4.28",
+              "name": "Minecraft Forge (fmlearlydisplay)",
+              "type": "Library",
+              "classpath": true,
+              "artifact": {
+                "size": 170512,
+                "MD5": "eb6c9b1a51fc133d55345ed72add8a02",
+                "url": "https://dl.foudremagic.fr/repo/lib/net/minecraftforge/fmlearlydisplay/1.20.1-47.4.28/fmlearlydisplay-1.20.1-47.4.28.jar"
+              },
+              "subModules": []
+            },
+            {
+              "id": "net.minecraftforge:fmlloader:1.20.1-47.4.28",
+              "name": "Minecraft Forge (fmlloader)",
+              "type": "Library",
+              "classpath": true,
+              "artifact": {
+                "size": 270955,
+                "MD5": "ed8c927a9604ea95fcd80e155fa09ceb",
+                "url": "https://dl.foudremagic.fr/repo/lib/net/minecraftforge/fmlloader/1.20.1-47.4.28/fmlloader-1.20.1-47.4.28.jar"
+              },
+              "subModules": []
+            },
+            {
+              "id": "net.minecraftforge:forge:1.20.1-47.4.28:universal",
+              "name": "Minecraft Forge (universal jar)",
+              "type": "Library",
+              "classpath": false,
+              "artifact": {
+                "size": 2517355,
+                "MD5": "27d8f613d87e7cf84dcaad1fdfdb94dc",
+                "url": "https://dl.foudremagic.fr/repo/lib/net/minecraftforge/forge/1.20.1-47.4.28/forge-1.20.1-47.4.28-universal.jar"
+              },
+              "subModules": []
+            },
+            {
+              "id": "net.minecraftforge:javafmllanguage:1.20.1-47.4.28",
+              "name": "Minecraft Forge (javafmllanguage)",
+              "type": "Library",
+              "classpath": true,
+              "artifact": {
+                "size": 16850,
+                "MD5": "e60d0defc73d4c52edec80c13766ba88",
+                "url": "https://dl.foudremagic.fr/repo/lib/net/minecraftforge/javafmllanguage/1.20.1-47.4.28/javafmllanguage-1.20.1-47.4.28.jar"
+              },
+              "subModules": []
+            },
+            {
+              "id": "net.minecraftforge:mclanguage:1.20.1-47.4.28",
+              "name": "Minecraft Forge (mclanguage)",
+              "type": "Library",
+              "classpath": true,
+              "artifact": {
+                "size": 4994,
+                "MD5": "afa8e7c5828b003340a18bdbf1c2daf1",
+                "url": "https://dl.foudremagic.fr/repo/lib/net/minecraftforge/mclanguage/1.20.1-47.4.28/mclanguage-1.20.1-47.4.28.jar"
+              },
+              "subModules": []
+            },
+            {
+              "id": "net.minecraftforge:forge:1.20.1-47.4.28:client",
+              "name": "Minecraft Forge (client jar)",
+              "type": "Library",
+              "classpath": false,
+              "artifact": {
+                "size": 4848997,
+                "MD5": "75f4c350e4a59847e1a410b21dc35508",
+                "url": "https://dl.foudremagic.fr/repo/lib/net/minecraftforge/forge/1.20.1-47.4.28/forge-1.20.1-47.4.28-client.jar"
+              },
+              "subModules": []
+            },
+            {
+              "id": "net.minecraft:client:1.20.1-20230612.114412:srg",
+              "name": "Minecraft Forge (client srg)",
+              "type": "Library",
+              "classpath": false,
+              "artifact": {
+                "size": 18842082,
+                "MD5": "8bfacfba4f54cda741019756165c5ecf",
+                "url": "https://dl.foudremagic.fr/repo/lib/net/minecraft/client/1.20.1-20230612.114412/client-1.20.1-20230612.114412-srg.jar"
+              },
+              "subModules": []
+            },
+            {
+              "id": "net.minecraft:client:1.20.1-20230612.114412:slim",
+              "name": "Minecraft Forge (client slim)",
+              "type": "Library",
+              "classpath": false,
+              "artifact": {
+                "size": 12592249,
+                "MD5": "28edebec7b5a007bc9961ee9bab4d764",
+                "url": "https://dl.foudremagic.fr/repo/lib/net/minecraft/client/1.20.1-20230612.114412/client-1.20.1-20230612.114412-slim.jar"
+              },
+              "subModules": []
+            },
+            {
+              "id": "net.minecraft:client:1.20.1-20230612.114412:extra",
+              "name": "Minecraft Forge (client extra)",
+              "type": "Library",
+              "classpath": false,
+              "artifact": {
+                "size": 10436626,
+                "MD5": "da6bb1a2c23108392fd6c103da40867c",
+                "url": "https://dl.foudremagic.fr/repo/lib/net/minecraft/client/1.20.1-20230612.114412/client-1.20.1-20230612.114412-extra.jar"
+              },
+              "subModules": []
+            },
+            {
+              "id": "cpw.mods:securejarhandler:2.1.10",
+              "name": "Minecraft Forge (securejarhandler)",
+              "type": "Library",
+              "artifact": {
+                "size": 88749,
+                "MD5": "d9ff48d1c68388270388b803fa42611e",
+                "url": "https://dl.foudremagic.fr/repo/lib/cpw/mods/securejarhandler/2.1.10/securejarhandler-2.1.10.jar"
+              }
+            },
+            {
+              "id": "org.ow2.asm:asm:9.9.1",
+              "name": "Minecraft Forge (asm)",
+              "type": "Library",
+              "artifact": {
+                "size": 126252,
+                "MD5": "1888ad1f49038441bb2d12aa6dffe396",
+                "url": "https://dl.foudremagic.fr/repo/lib/org/ow2/asm/asm/9.9.1/asm-9.9.1.jar"
+              }
+            },
+            {
+              "id": "org.ow2.asm:asm-commons:9.9.1",
+              "name": "Minecraft Forge (asm-commons)",
+              "type": "Library",
+              "artifact": {
+                "size": 75010,
+                "MD5": "7e0ef716c43d92d29e666f820df24e2c",
+                "url": "https://dl.foudremagic.fr/repo/lib/org/ow2/asm/asm-commons/9.9.1/asm-commons-9.9.1.jar"
+              }
+            },
+            {
+              "id": "org.ow2.asm:asm-tree:9.9.1",
+              "name": "Minecraft Forge (asm-tree)",
+              "type": "Library",
+              "artifact": {
+                "size": 51963,
+                "MD5": "7eb17cd0d09b03fbe473e51edfc6e4d2",
+                "url": "https://dl.foudremagic.fr/repo/lib/org/ow2/asm/asm-tree/9.9.1/asm-tree-9.9.1.jar"
+              }
+            },
+            {
+              "id": "org.ow2.asm:asm-util:9.9.1",
+              "name": "Minecraft Forge (asm-util)",
+              "type": "Library",
+              "artifact": {
+                "size": 94643,
+                "MD5": "fd4d359daf227302ab9cefd36476ca72",
+                "url": "https://dl.foudremagic.fr/repo/lib/org/ow2/asm/asm-util/9.9.1/asm-util-9.9.1.jar"
+              }
+            },
+            {
+              "id": "org.ow2.asm:asm-analysis:9.9.1",
+              "name": "Minecraft Forge (asm-analysis)",
+              "type": "Library",
+              "artifact": {
+                "size": 35170,
+                "MD5": "68bd4a0266ad181cfca3f1603401ca68",
+                "url": "https://dl.foudremagic.fr/repo/lib/org/ow2/asm/asm-analysis/9.9.1/asm-analysis-9.9.1.jar"
+              }
+            },
+            {
+              "id": "net.minecraftforge:accesstransformers:8.0.4",
+              "name": "Minecraft Forge (accesstransformers)",
+              "type": "Library",
+              "artifact": {
+                "size": 77756,
+                "MD5": "f0d3533f9437ba4428eaee9f28f7ecd9",
+                "url": "https://dl.foudremagic.fr/repo/lib/net/minecraftforge/accesstransformers/8.0.4/accesstransformers-8.0.4.jar"
+              }
+            },
+            {
+              "id": "org.antlr:antlr4-runtime:4.9.1",
+              "name": "Minecraft Forge (antlr4-runtime)",
+              "type": "Library",
+              "artifact": {
+                "size": 337868,
+                "MD5": "0dcc4b860d5d8d2852ab94d58c56ca2d",
+                "url": "https://dl.foudremagic.fr/repo/lib/org/antlr/antlr4-runtime/4.9.1/antlr4-runtime-4.9.1.jar"
+              }
+            },
+            {
+              "id": "net.minecraftforge:eventbus:6.2.33",
+              "name": "Minecraft Forge (eventbus)",
+              "type": "Library",
+              "artifact": {
+                "size": 64014,
+                "MD5": "0b419ea48f46de30ee4e6241e4fdf9d4",
+                "url": "https://dl.foudremagic.fr/repo/lib/net/minecraftforge/eventbus/6.2.33/eventbus-6.2.33.jar"
+              }
+            },
+            {
+              "id": "net.minecraftforge:forgespi:7.0.1",
+              "name": "Minecraft Forge (forgespi)",
+              "type": "Library",
+              "artifact": {
+                "size": 29831,
+                "MD5": "bd34d20287dc95201fe9475a8bbc2540",
+                "url": "https://dl.foudremagic.fr/repo/lib/net/minecraftforge/forgespi/7.0.1/forgespi-7.0.1.jar"
+              }
+            },
+            {
+              "id": "net.minecraftforge:coremods:5.2.4",
+              "name": "Minecraft Forge (coremods)",
+              "type": "Library",
+              "artifact": {
+                "size": 31872,
+                "MD5": "5295505357ba9b98450c5e3121f82191",
+                "url": "https://dl.foudremagic.fr/repo/lib/net/minecraftforge/coremods/5.2.4/coremods-5.2.4.jar"
+              }
+            },
+            {
+              "id": "cpw.mods:modlauncher:10.0.9",
+              "name": "Minecraft Forge (modlauncher)",
+              "type": "Library",
+              "artifact": {
+                "size": 130343,
+                "MD5": "07507d18d72661f8ae6a5da75bbf35be",
+                "url": "https://dl.foudremagic.fr/repo/lib/cpw/mods/modlauncher/10.0.9/modlauncher-10.0.9.jar"
+              }
+            },
+            {
+              "id": "net.minecraftforge:unsafe:0.2.0",
+              "name": "Minecraft Forge (unsafe)",
+              "type": "Library",
+              "artifact": {
+                "size": 2834,
+                "MD5": "2d1016ebe4c1a63dd50a59d26bd12db1",
+                "url": "https://dl.foudremagic.fr/repo/lib/net/minecraftforge/unsafe/0.2.0/unsafe-0.2.0.jar"
+              }
+            },
+            {
+              "id": "net.minecraftforge:mergetool:1.1.5:api",
+              "name": "Minecraft Forge (mergetool)",
+              "type": "Library",
+              "artifact": {
+                "size": 2572,
+                "MD5": "8df9c5bf87d004ddb884eca99bc2a4b1",
+                "url": "https://dl.foudremagic.fr/repo/lib/net/minecraftforge/mergetool/1.1.5/mergetool-1.1.5-api.jar"
+              }
+            },
+            {
+              "id": "com.electronwill.night-config:core:3.6.4",
+              "name": "Minecraft Forge (core)",
+              "type": "Library",
+              "artifact": {
+                "size": 199834,
+                "MD5": "d83ab07267e402131fb93d899a57f5cd",
+                "url": "https://dl.foudremagic.fr/repo/lib/com/electronwill/night-config/core/3.6.4/core-3.6.4.jar"
+              }
+            },
+            {
+              "id": "com.electronwill.night-config:toml:3.6.4",
+              "name": "Minecraft Forge (toml)",
+              "type": "Library",
+              "artifact": {
+                "size": 31816,
+                "MD5": "bc95d0709fff2164b01fd09fbc988be8",
+                "url": "https://dl.foudremagic.fr/repo/lib/com/electronwill/night-config/toml/3.6.4/toml-3.6.4.jar"
+              }
+            },
+            {
+              "id": "org.apache.maven:maven-artifact:3.8.5",
+              "name": "Minecraft Forge (maven-artifact)",
+              "type": "Library",
+              "artifact": {
+                "size": 58077,
+                "MD5": "ce473b0d9fbfd10fe147f03fe8707d67",
+                "url": "https://dl.foudremagic.fr/repo/lib/org/apache/maven/maven-artifact/3.8.5/maven-artifact-3.8.5.jar"
+              }
+            },
+            {
+              "id": "net.jodah:typetools:0.6.3",
+              "name": "Minecraft Forge (typetools)",
+              "type": "Library",
+              "artifact": {
+                "size": 18281,
+                "MD5": "d4a375bf382f726cf1a650ccb38a736c",
+                "url": "https://dl.foudremagic.fr/repo/lib/net/jodah/typetools/0.6.3/typetools-0.6.3.jar"
+              }
+            },
+            {
+              "id": "net.minecrell:terminalconsoleappender:1.2.0",
+              "name": "Minecraft Forge (terminalconsoleappender)",
+              "type": "Library",
+              "artifact": {
+                "size": 15977,
+                "MD5": "679363fa893293791e55a21f81342f87",
+                "url": "https://dl.foudremagic.fr/repo/lib/net/minecrell/terminalconsoleappender/1.2.0/terminalconsoleappender-1.2.0.jar"
+              }
+            },
+            {
+              "id": "org.jline:jline-reader:3.12.1",
+              "name": "Minecraft Forge (jline-reader)",
+              "type": "Library",
+              "artifact": {
+                "size": 150765,
+                "MD5": "a2e7b012cd9802f83321187409174a94",
+                "url": "https://dl.foudremagic.fr/repo/lib/org/jline/jline-reader/3.12.1/jline-reader-3.12.1.jar"
+              }
+            },
+            {
+              "id": "org.jline:jline-terminal:3.12.1",
+              "name": "Minecraft Forge (jline-terminal)",
+              "type": "Library",
+              "artifact": {
+                "size": 211712,
+                "MD5": "3c52be5ab5e3847be6e62269de924cb0",
+                "url": "https://dl.foudremagic.fr/repo/lib/org/jline/jline-terminal/3.12.1/jline-terminal-3.12.1.jar"
+              }
+            },
+            {
+              "id": "org.spongepowered:mixin:0.8.5",
+              "name": "Minecraft Forge (mixin)",
+              "type": "Library",
+              "artifact": {
+                "size": 1089277,
+                "MD5": "19b3a2ae9e445a6e626fd7d1648cfcb8",
+                "url": "https://dl.foudremagic.fr/repo/lib/org/spongepowered/mixin/0.8.5/mixin-0.8.5.jar"
+              }
+            },
+            {
+              "id": "org.openjdk.nashorn:nashorn-core:15.4",
+              "name": "Minecraft Forge (nashorn-core)",
+              "type": "Library",
+              "artifact": {
+                "size": 2167292,
+                "MD5": "a9b3360e6a486cf62c1952c7816b7d97",
+                "url": "https://dl.foudremagic.fr/repo/lib/org/openjdk/nashorn/nashorn-core/15.4/nashorn-core-15.4.jar"
+              }
+            },
+            {
+              "id": "net.minecraftforge:JarJarSelector:0.3.19",
+              "name": "Minecraft Forge (JarJarSelector)",
+              "type": "Library",
+              "artifact": {
+                "size": 17374,
+                "MD5": "2bb6cbe0e6c6fbcd8f92d2e6b1ea678e",
+                "url": "https://dl.foudremagic.fr/repo/lib/net/minecraftforge/JarJarSelector/0.3.19/JarJarSelector-0.3.19.jar"
+              }
+            },
+            {
+              "id": "net.minecraftforge:JarJarMetadata:0.3.19",
+              "name": "Minecraft Forge (JarJarMetadata)",
+              "type": "Library",
+              "artifact": {
+                "size": 15895,
+                "MD5": "9633546d299d4282ca68d10582be1c8f",
+                "url": "https://dl.foudremagic.fr/repo/lib/net/minecraftforge/JarJarMetadata/0.3.19/JarJarMetadata-0.3.19.jar"
+              }
+            },
+            {
+              "id": "cpw.mods:bootstraplauncher:1.1.2",
+              "name": "Minecraft Forge (bootstraplauncher)",
+              "type": "Library",
+              "artifact": {
+                "size": 8284,
+                "MD5": "48f5255aa337344c467c0150d347813d",
+                "url": "https://dl.foudremagic.fr/repo/lib/cpw/mods/bootstraplauncher/1.1.2/bootstraplauncher-1.1.2.jar"
+              }
+            },
+            {
+              "id": "net.minecraftforge:JarJarFileSystems:0.3.19",
+              "name": "Minecraft Forge (JarJarFileSystems)",
+              "type": "Library",
+              "artifact": {
+                "size": 32195,
+                "MD5": "c2be1a88b63eb1b58b00ab6e498cd97d",
+                "url": "https://dl.foudremagic.fr/repo/lib/net/minecraftforge/JarJarFileSystems/0.3.19/JarJarFileSystems-0.3.19.jar"
+              }
+            }
+          ]
+        },
+        {
+          "id": "squeek.appleskin:appleskin:2.5.1+mc1.20.1@jar",
+          "name": "AppleSkin",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 47428,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/appleskin-forge-mc1.20.1-2.5.1.jar",
+            "MD5": "dae63cea9c951dda542a4005ceef3953"
+          }
+        },
+        {
+          "id": "com.progwml6:ironchest:1.20.1-14.4.4@jar",
+          "name": "Iron Chests",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 311290,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/ironchest-1.20.1-14.4.4.jar",
+            "MD5": "078fbc43b289995ca4a8cced59bbf0ef"
+          }
+        },
+        {
+          "id": "ironfurnaces:ironfurnaces:4.1.6@jar",
+          "name": "Iron Furnaces",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 609038,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/ironfurnaces-1.20.1-4.1.6.jar",
+            "MD5": "db76ec4beef580f5d7b75065ec2adf9d"
+          }
+        },
+        {
+          "id": "com.legacy.lucent.core:lucent:1.20.1-1.5.5@jar",
+          "name": "Lucent",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 225245,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/lucent-1.20.1-1.5.5.jar",
+            "MD5": "a2f8fc76c04702bec8307b9c9c4b021d"
+          }
+        },
+        {
+          "id": "net.foudreteam:lunarmod:beta@jar",
+          "name": "LunarMod",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 209603006,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/lunarmod.jar",
+            "MD5": "9173909bbd64f0643a93983c8ef6009c"
+          }
+        },
+        {
+          "id": "com.crypticmushroom.minecraft:midnight:0.6.7@jar",
+          "name": "The Midnight",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 27285160,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/midnight-1.20.1-0.6.7.jar",
+            "MD5": "db8fd0d7d7eee2973fa1027509893455"
+          }
+        },
+        {
+          "id": "net.tslat:smartbrainlib:1.14.2@jar",
+          "name": "SmartBrainLib",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 359082,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/SmartBrainLib-forge-1.20.1-1.14.2.jar",
+            "MD5": "793e8800f1a1202ff7ac2b121dfbb748"
+          }
+        },
+        {
+          "id": "com.jaquadro.minecraft:storagedrawers:12.0.3@jar",
+          "name": "Storage Drawers",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 583143,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/storagedrawers-1.20.1-12.0.3.jar",
+            "MD5": "c3931732aba75370208269b7e3a92b6d"
+          }
+        },
+        {
+          "id": "ovh.corail:tombstone:1.20.1-8.6.5@jar",
+          "name": "Corail Tombstone",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 2124254,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/tombstone-1.20.1-8.6.5.jar",
+            "MD5": "ec01c94fb630df2885acabb3c7efe940"
+          }
+        },
+        {
+          "id": "org.embeddedt:embeddium:0.3.19@jar",
+          "name": "Embeddium",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 1280293,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/embeddium-0.3.19-mc1.20.1-all.jar",
+            "MD5": "1b272575bea5f1e7c61a4d189b712343"
+          }
+        },
+        {
+          "id": "com.bobmowzie:mowziesmobs:1.6.5@jar",
+          "name": "Mowzie's Mobs",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 15089229,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/mowziesmobs-1.6.5.jar",
+            "MD5": "b971bfa53fbd696f928811ff640c6f28"
+          }
+        },
+        {
+          "id": "software.bernie:geckolib:4.8.5@jar",
+          "name": "GeckoLib",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 1044857,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/geckolib-forge-1.20.1-4.8.5.jar",
+            "MD5": "7a60c77fd7733b959ff5302b2c508519"
+          }
+        },
+        {
+          "id": "com.supermartijn642:fusion:1.1.1@jar",
+          "name": "Fusion (Connected Textures)",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 221813,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/fusion-1.1.1-forge-mc1.20.1.jar",
+            "MD5": "c8cc6729366722da02ea57fd87d7275c"
+          }
+        },
+        {
+          "id": "net:RegionsUnexplored:Forge-0.5.6@jar",
+          "name": "Regions Unexplored",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 5726781,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/RegionsUnexploredForge-0.5.6-1.20.1.jar",
+            "MD5": "82c3073f606044e7b56d432d324ca480"
+          }
+        },
+        {
+          "id": "net:terrablender:3.0.1.7@jar",
+          "name": "TerraBlender",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 107534,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/TerraBlender-forge-1.20.1-3.0.1.7.jar",
+            "MD5": "78abbc04e408fb61de6df9c968008c4b"
+          }
+        },
+        {
+          "id": "com.supermartijn642:rechiseled:1.1.6@jar",
+          "name": "Rechiseled",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 3600460,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/rechiseled-1.1.6-forge-mc1.20.jar",
+            "MD5": "bf5a3b3264d2eb5e12ac6d9b0fcc1f90"
+          }
+        },
+        {
+          "id": "com.supermartijn642:configlib:1.1.8@jar",
+          "name": "configlib",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 206584,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/supermartijn642configlib-1.1.8-forge-mc1.20.jar",
+            "MD5": "cbece61946d4e059e90806c19dd66082"
+          }
+        },
+        {
+          "id": "com.supermartijn642:corelib:1.1.26b@jar",
+          "name": "corelib",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 599964,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/supermartijn642corelib-1.1.26b-forge-mc1.20.1.jar",
+            "MD5": "4d50ce407cb0bede88761d4c387456f2"
+          }
+        },
+        {
+          "id": "fuzs.puzzleslib.impl:puzzleslib:8.1.20@jar",
+          "name": "Puzzles Lib",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 1001058,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/PuzzlesLib-v8.1.20-1.20.1-Forge.jar",
+            "MD5": "e171c03e6665e0f04588a96f87753e9b"
+          }
+        },
+        {
+          "id": "fuzs.pickupnotifier:pickupnotifier:8.0.0@jar",
+          "name": "Pick Up Notifier",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 102164,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/optional/PickUpNotifier-v8.0.0-1.20.1-Forge.jar",
+            "MD5": "c1004011e796ef62010dcb03e9597cdc"
+          },
+          "required": {
+            "value": false
+          }
+        },
+        {
+          "id": "dev.tr7zw:notenoughanimations:1.20.1-1.7.3@jar",
+          "name": "Not Enough Animations",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 425317,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/optional/notenoughanimations-forge-1.7.3-mc1.20.1.jar",
+            "MD5": "0e6b6de0c6bb4fe523b738ab68fe640d"
+          },
+          "required": {
+            "value": false
+          }
+        },
+        {
+          "id": "de.geheimagentnr1:dimensionaccessmanager:1.20.3.1.0@jar",
+          "name": "Dimension Access Manager",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 104763,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/DimensionAccessManager-1.20.1-3.1.0.jar",
+            "MD5": "3eb6e43582ac21c34882da2cb09a3168"
+          }
+        },
+        {
+          "id": "lunarcraft.mods:clientresetpacket:1.0.0-lunarmod@jar",
+          "name": "Client Reset Packet (LunarMod)",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 881,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/LunarMod-ClientResetPacket-1_0_0.jar",
+            "MD5": "dea23612007eb10352aa02014c19308a"
+          }
+        },
+        {
+          "id": "oculus.oculus:oculus:1.20.1-1.7.0@jar",
+          "name": "Oculus",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 2831148,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/optional/oculus-mc1.20.1-1.7.0.jar",
+            "MD5": "45b96133bb46cc61dd9778bd4fca741d"
+          },
+          "required": {
+            "value": false
+          }
+        },
+        {
+          "id": "com.aetherteam:aether:1.20.1-1.4.2@jar",
+          "name": "Aether",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 23454164,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/aether-1.20.1-1.4.2-neoforge.jar",
+            "MD5": "2eacbf9adf382aadfd42acba89b9c960"
+          }
+        },
+        {
+          "id": "lol.bai:badpackets:forge-0.4.3@jar",
+          "name": "BadPackets",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 27919,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/badpackets-forge-0.4.3.jar",
+            "MD5": "4ac6c52d62eadf03c64df02ee74f42b5"
+          }
+        },
+        {
+          "id": "lgc:Lukisgrandcapitals:0.6-forge-1.19-1.20.1@jar",
+          "name": "Luki's Grand Capitals",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 2194783,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/luki-s-grand-capitals-0.6-forge-1.19-1.20.1.jar",
+            "MD5": "8bc31625d2c62d5b872f2cd9f1e21013"
+          }
+        },
+        {
+          "id": "net.mcreator:nethersexorcism:0.3.1D@jar",
+          "name": "Nether's Exorcism",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 7002854,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/nethers_exorcism-0.3.1D.jar",
+            "MD5": "8e560dd293cbcde96560d8574e1577d5"
+          }
+        },
+        {
+          "id": "net.mcreator:royalvariations:1.0@jar",
+          "name": "Royal Variations",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 211319,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/royal_variations_-Forge-_1.20.1_1.0.jar",
+            "MD5": "2d4abea79b18789d89f08953ca4ad6af"
+          }
+        },
+        {
+          "id": "mcp.mobius:waila:8.10@jar",
+          "name": "What The Hell Is That",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 675052,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/wthit-forge-8.10.0.jar",
+            "MD5": "92e57a7ac6043351695c1dae18aeba42"
+          }
+        },
+        {
+          "id": "com.github.L_Ender:catalysm:1.99.2-1.20.1@jar",
+          "name": "L_Ender 's Cataclysm",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 48156919,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/L_Enders_Cataclysm-1.99.2-1.20.1.jar",
+            "MD5": "49e771d4b47bda1d7c187653211efd79"
+          }
+        },
+        {
+          "id": "com.github.alexmodguy:alexscave:1.1.4@jar",
+          "name": "Alex's Cave",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 61508689,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/alexscaves-1.1.4.jar",
+            "MD5": "8915e210b2bfab3fc8d1ccc87a99f842"
+          }
+        },
+        {
+          "id": "com.github.alexthe666:citadel:2.5.4@jar",
+          "name": "Citadel",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 3181461,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/citadel-2.5.4-1.20.1.jar",
+            "MD5": "969652401ee0ad6d803b4dd588378c5a"
+          }
+        },
+        {
+          "id": "com.github.L_Ender:lionfishapi:1.8@jar",
+          "name": "Lion Fish API",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 153325,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/lionfishapi-1.8.jar",
+            "MD5": "d0238e403622735cdc81223848aba4a2"
+          }
+        },
+        {
+          "id": "top.theillusivec4:curios:5.9.0@jar",
+          "name": "Curios API",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 382848,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/curios-forge-5.9.0-1.20.1.jar",
+            "MD5": "c9ffab8c8b77171281588dc8c64868c9"
+          }
+        },
+        {
+          "id": "twilightforest:twilightforest:4.3.2145@jar",
+          "name": "The Twilight Forest",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 23332086,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/twilightforest-1.20.1-4.3.2145-universal.jar",
+            "MD5": "38ada3402aca874ef738769f27db0d14"
+          }
+        },
+        {
+          "id": "me.maxish0t.wac:watchdog:0.1@jar",
+          "name": "WatchDog AntiCheat",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 206856,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/WatchDog-AntiCheat-1.20.1-0.1.jar",
+            "MD5": "318b98add6da43edb1e07f93f3d9d91a"
+          }
+        },
+        {
+          "id": "me.hypherionmc:simplerpc:3.2.4@jar",
+          "name": "Simple RPC",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 757652,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/optional/SimpleRPC-forge-1.20-3.2.4.jar",
+            "MD5": "86f98bdd56f257134ee2afda0e79f38e"
+          },
+          "required": {
+            "value": false
+          }
+        },
+        {
+          "id": "com.hypherionmc:craterlib:1.1.1@jar",
+          "name": "CraterLib",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 1214298,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/CraterLib-Forge-1.20-1.1.1.jar",
+            "MD5": "420f3dcdbeebb191102f9a7240de0406"
+          }
+        },
+        {
+          "id": "com.yungnickyoung.minecraft:yungsapi:1.20-Forge-4.0.4@jar",
+          "name": "YUNG's API",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 365910,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/YungsApi-1.20-Forge-4.0.4.jar",
+            "MD5": "d6d1d9e6d324a0ee19f2b27557338cb8"
+          }
+        },
+        {
+          "id": "com.yungnickyoung.minecraft:betterdeserttemples:1.20-Forge-3.0.3@jar",
+          "name": "YUNG's Better Desert Temples",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 918012,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/YungsBetterDesertTemples-1.20-Forge-3.0.3.jar",
+            "MD5": "183e2c817e9094ce215c9e70c114825f"
+          }
+        },
+        {
+          "id": "com.yungnickyoung.minecraft:betterdungeons:1.20-Forge-4.0.4@jar",
+          "name": "YUNG's Better Dungeons",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 792381,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/YungsBetterDungeons-1.20-Forge-4.0.4.jar",
+            "MD5": "2de2f1be8f528ad139003bb5c73d49f3"
+          }
+        },
+        {
+          "id": "com.yungnickyoung.minecraft:betterendisland:1.20-Forge-2.0.6@jar",
+          "name": "YUNG's Better End Island",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 387111,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/YungsBetterEndIsland-1.20-Forge-2.0.6.jar",
+            "MD5": "7f5ed661e5478668a91ea199fba75fb3"
+          }
+        },
+        {
+          "id": "com.yungnickyoung.minecraft:betterjungletemples:1.20-Forge-2.0.4@jar",
+          "name": "YUNG's Better Jungle Temples",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 806650,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/YungsBetterJungleTemples-1.20-Forge-2.0.4.jar",
+            "MD5": "5d980e87b0b252c8b74a36952f4bde25"
+          }
+        },
+        {
+          "id": "com.yungnickyoung.minecraft:bettermineshafts:1.20-Forge-4.0.4@jar",
+          "name": "YUNG's Better Mineshafts",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 492998,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/YungsBetterMineshafts-1.20-Forge-4.0.4.jar",
+            "MD5": "fe8d205c98cb02840d46646fb7cf5ab8"
+          }
+        },
+        {
+          "id": "com.yungnickyoung.minecraft:betterfortresses:1.20-Forge-2.0.6@jar",
+          "name": "YUNG's Better Nether Fortresses",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 619255,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/YungsBetterNetherFortresses-1.20-Forge-2.0.6.jar",
+            "MD5": "8f0011690923efb6e2d59514181f0bc9"
+          }
+        },
+        {
+          "id": "com.yungnickyoung.minecraft:betteroceanmonuments:1.20-Forge-3.0.4@jar",
+          "name": "YUNG's Better Ocean Monuments",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 1033262,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/YungsBetterOceanMonuments-1.20-Forge-3.0.4.jar",
+            "MD5": "467336218d681221ef8d875b226eb1bc"
+          }
+        },
+        {
+          "id": "de.keksuccino:FancyMenu:3.2.3_MC_1.20.1@jar",
+          "name": "FancyMenu",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 2696876,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/fancymenu_forge_3.2.3_MC_1.20.1.jar",
+            "MD5": "ac238a3496ff4d386a148fb06ca6a116"
+          }
+        },
+        {
+          "id": "de.keksuccino:DrippyLoadingScreen:3.0.1_MC_1.20.1@jar",
+          "name": "DrippyLoadingScreen",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 234780,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/drippyloadingscreen_forge_3.0.1_MC_1.20.1.jar",
+            "MD5": "85749848e1dfd2a7e790df78e4cc4d0b"
+          }
+        },
+        {
+          "id": "de.keksuccino:Konkrete:1.8.0_MC_1.20.1@jar",
+          "name": "Konkrete",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 625185,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/konkrete_forge_1.8.0_MC_1.20-1.20.1.jar",
+            "MD5": "d69107c593e361e1b7b96733250bd098"
+          }
+        },
+        {
+          "id": "de.keksuccino:Melody:1.0.3_MC_1.20.1@jar",
+          "name": "Melody",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 37178,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/melody_forge_1.0.3_MC_1.20.1-1.20.4.jar",
+            "MD5": "6b528d368f7fcbf737df28f2457cdec6"
+          }
+        },
+        {
+          "id": "com.yungnickyoung.minecraft:betterstrongholds:1.20-Forge-4.0.3@jar",
+          "name": "YUNG's Better Strongholds",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 473564,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/YungsBetterStrongholds-1.20-Forge-4.0.3.jar",
+            "MD5": "8c00ed5d2bab232040a1d4d0ef746ae6"
+          }
+        },
+        {
+          "id": "mezz.jei:jei:15.75.0.242@jar",
+          "name": "Just Enough Items",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 6629654,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/jei-1.20.1-forge-15.75.0.242.jar",
+            "MD5": "7772a2536efab6b5a5db2d9e97e0d0cd"
+          }
+        },
+        {
+          "id": "com.yungnickyoung.minecraft:betterwitchhuts:1.20-Forge-3.0.3@jar",
+          "name": "YUNG's Better Witch Huts",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 179190,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/YungsBetterWitchHuts-1.20-Forge-3.0.3.jar",
+            "MD5": "cb6d73e271fdfb2e8698b7c6bd9df0d9"
+          }
+        },
+        {
+          "id": "com.yungnickyoung.minecraft:yungsbridges:1.20-Forge-4.0.3@jar",
+          "name": "YUNG's Bridges",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 136236,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/YungsBridges-1.20-Forge-4.0.3.jar",
+            "MD5": "9c39322cd0e271980b4449bc42fc17ac"
+          }
+        },
+        {
+          "id": "com.yungnickyoung.minecraft:yungsextras:1.20-Forge-4.0.3@jar",
+          "name": "YUNG's Extras",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 200341,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/YungsExtras-1.20-Forge-4.0.3.jar",
+            "MD5": "6a592ed7502e13d840fa25587325202d"
+          }
+        },
+        {
+          "id": "noppes:npcs:1.20.1-GBPort-Unofficial-1.20.1.20260227@jar",
+          "name": "Custom NPCs (Unofficial)",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 10819411,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/CustomNPCs-lunarcraft-jeifix.jar",
+            "MD5": "da89b2337277de05c63fbb72fae6f520"
+          }
+        },
+        {
+          "id": "dev.architectury:architectury:9.2.14@jar",
+          "name": "Architectury",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 580602,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/architectury-9.2.14-forge.jar",
+            "MD5": "76b40d407b6bf0257dd1dab6d3d395d5"
+          }
+        },
+        {
+          "id": "dev.latvian.mods.rhino.mod:rhino:2001.2.2-build.18@jar",
+          "name": "Rhino",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 1782275,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/rhino-forge-2001.2.2-build.18.jar",
+            "MD5": "d0ee9715edfcb029f59687a08fb88a53"
+          }
+        },
+        {
+          "id": "lunarcraft.mods:resourcefulconfig:2.1.3@jar",
+          "name": "Resourceful Config",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 136923,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/resourcefulconfig-forge-1.20.1-2.1.3.jar",
+            "MD5": "947463b04c043937cd24506842f737a3"
+          }
+        },
+        {
+          "id": "lunarcraft.mods:structure_layout_optimizer:1.0.12@jar",
+          "name": "Structure Layout Optimizer",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 279618,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/structure_layout_optimizer-forge-1.0.12.jar",
+            "MD5": "71456bede89921a39ca58c0e04681cb7"
+          }
+        },
+        {
+          "id": "lunarcraft.mods:modernfix:5.28.8+mc1.20.1@jar",
+          "name": "ModernFix",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 1045652,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/modernfix-forge-5.28.8mc1.20.1.jar",
+            "MD5": "e47edc77e82b81a2a1f9157be504e5b6"
+          }
+        },
+        {
+          "id": "lunarcraft.mods:ferritecore:6.0.1@jar",
+          "name": "Ferrite Core",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 123034,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/ferritecore-6.0.1-forge.jar",
+            "MD5": "f52f538207a4829d7060550092ce2383"
+          }
+        },
+        {
+          "id": "lunarcraft.mods:alltheleaks:1.1.6+1.20.1-forge@jar",
+          "name": "All The Leaks",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 1274425,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/alltheleaks-1.1.6-1.20.1-forge.jar",
+            "MD5": "283db3a8f993bbbf304e6260f98bc570"
+          }
+        },
+        {
+          "id": "lunarcraft.mods:mezz_config:0.7.1@jar",
+          "name": "MezzConfig (requis par JEI)",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 387068,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/mezz_config-1.20.1-forge-0.7.1.jar",
+            "MD5": "89d8d8f4b587c5a64cd9d2f5fab0dddd"
+          }
+        },
+        {
+          "id": "lunarcraft-anticheat.jar",
+          "name": "lunarcraft-anticheat.jar",
+          "type": "File",
+          "artifact": {
+            "size": 246366,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/forgemods/required/lunarcraft-anticheat.jar",
+            "MD5": "afc9b49081528183d407be1a59b3a412",
+            "path": "mods/lunarcraft-anticheat.jar"
+          }
+        },
+        {
+          "id": "servers.dat1.20",
+          "name": "servers.dat",
+          "type": "File",
+          "artifact": {
+            "size": 4922,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/servers.dat",
+            "MD5": "fce59fcb140de7e0b0ccaf0cc1c08ade",
+            "path": "servers.dat"
+          }
+        },
+        {
+          "id": "twitch.png",
+          "name": "twitch.png",
+          "type": "File",
+          "artifact": {
+            "size": 235115,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/kubejs/assets/capejs/textures/capes/twitch.png",
+            "MD5": "ebfd5e1a8e69c690f1d76fe709f63ed3",
+            "path": "/kubejs/assets/capejs/textures/capes/twitch.png"
+          }
+        },
+        {
+          "id": "tiktok.png",
+          "name": "tiktok.png",
+          "type": "File",
+          "artifact": {
+            "size": 38510,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/kubejs/assets/capejs/textures/capes/tiktok.png",
+            "MD5": "bde883f228091667dfb44944172f0135",
+            "path": "/kubejs/assets/capejs/textures/capes/tiktok.png"
+          }
+        },
+        {
+          "id": "kick.png",
+          "name": "kick.png",
+          "type": "File",
+          "artifact": {
+            "size": 82395,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/kubejs/assets/capejs/textures/capes/kick.png",
+            "MD5": "79fe6387c079f2b2b6e2b35b69eab50a",
+            "path": "/kubejs/assets/capejs/textures/capes/kick.png"
+          }
+        },
+        {
+          "id": "2012.png",
+          "name": "2012.png",
+          "type": "File",
+          "artifact": {
+            "size": 403,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/kubejs/assets/capejs/textures/capes/2012.png",
+            "MD5": "2b91a21eff370f571a79dd75e3148212",
+            "path": "/kubejs/assets/capejs/textures/capes/2012.png"
+          }
+        },
+        {
+          "id": "windowsxpcape.png",
+          "name": "windowsxpcape.png",
+          "type": "File",
+          "artifact": {
+            "size": 795746,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/kubejs/assets/capejs/textures/capes/windowsxpcape.png",
+            "MD5": "8ab51590aeee747b05957dc14ae32a40",
+            "path": "/kubejs/assets/capejs/textures/capes/windowsxpcape.png"
+          }
+        },
+        {
+          "id": "FoudreTeam.png",
+          "name": "foudreteam.png",
+          "type": "File",
+          "artifact": {
+            "size": 96751,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/kubejs/assets/capejs/textures/capes/foudreteam.png",
+            "MD5": "254bdf241943256d687467ea33d5f2e0",
+            "path": "/kubejs/assets/capejs/textures/capes/foudreteam.png"
+          }
+        },
+        {
+          "id": "Youtube.png",
+          "name": "youtube.png",
+          "type": "File",
+          "artifact": {
+            "size": 3074,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/kubejs/assets/capejs/textures/capes/youtube.png",
+            "MD5": "050df7dd944de2be96fa93696b811157",
+            "path": "/kubejs/assets/capejs/textures/capes/youtube.png"
+          }
+        },
+        {
+          "id": "FirstPlayer.png",
+          "name": "firstplayer.png",
+          "type": "File",
+          "artifact": {
+            "size": 1022,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/kubejs/assets/capejs/textures/capes/firstplayer.png",
+            "MD5": "9a1215a1106a4ded8c7cb823e7b16157",
+            "path": "/kubejs/assets/capejs/textures/capes/firstplayer.png"
+          }
+        },
+        {
+          "id": "simple-rpc.toml",
+          "name": "simple-rpc.toml",
+          "type": "File",
+          "artifact": {
+            "size": 7494,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/config/simple-rpc/simple-rpc.toml",
+            "MD5": "8c955d8272cf77ebfd6dabc949f03b6b",
+            "path": "/config/simple-rpc/simple-rpc.toml"
+          }
+        },
+        {
+          "id": "Steam.png",
+          "name": "steam.png",
+          "type": "File",
+          "artifact": {
+            "size": 101110,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/kubejs/assets/capejs/textures/capes/steamcape.png",
+            "MD5": "47050c517d0be7833ae4d63915292613",
+            "path": "/kubejs/assets/capejs/textures/capes/steamcape.png"
+          }
+        },
+        {
+          "id": "advancements.png",
+          "name": "advancements.png",
+          "type": "File",
+          "artifact": {
+            "size": 18813,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/assets/advancements.png",
+            "MD5": "f2cd94805106239ff3f52e1662db5dca",
+            "path": "assets/advancements.png"
+          }
+        },
+        {
+          "id": "advancementsh.png",
+          "name": "advancementsh.png",
+          "type": "File",
+          "artifact": {
+            "size": 18942,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/assets/advancementsh.png",
+            "MD5": "c5b20ae028adc12c9bb844c3c85f86f7",
+            "path": "assets/advancementsh.png"
+          }
+        },
+        {
+          "id": "back.png",
+          "name": "back.png",
+          "type": "File",
+          "artifact": {
+            "size": 15680,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/assets/back.png",
+            "MD5": "7038fe5fd4508e04c501c446811a2438",
+            "path": "assets/back.png"
+          }
+        },
+        {
+          "id": "backh.png",
+          "name": "backh.png",
+          "type": "File",
+          "artifact": {
+            "size": 15604,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/assets/backh.png",
+            "MD5": "0578d826234712b4e0b20bb2ff8d9f1a",
+            "path": "assets/backh.png"
+          }
+        },
+        {
+          "id": "bg.png",
+          "name": "bg.png",
+          "type": "File",
+          "artifact": {
+            "size": 1214297,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/assets/bg.png",
+            "MD5": "99986188098744628d243bd6c2eab872",
+            "path": "assets/bg.png"
+          }
+        },
+        {
+          "id": "blank.png",
+          "name": "blank.png",
+          "type": "File",
+          "artifact": {
+            "size": 3775,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/assets/blank.png",
+            "MD5": "bc00592d3b53119a0e4af948c992c570",
+            "path": "assets/blank.png"
+          }
+        },
+        {
+          "id": "discord.png",
+          "name": "discord.png",
+          "type": "File",
+          "artifact": {
+            "size": 17872,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/assets/discord.png",
+            "MD5": "6bea6aa6a66587ca92dd195c27c4f6f6",
+            "path": "assets/discord.png"
+          }
+        },
+        {
+          "id": "discordh.png",
+          "name": "discordh.png",
+          "type": "File",
+          "artifact": {
+            "size": 17643,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/assets/discordh.png",
+            "MD5": "4de57aee6587173b514fc82d1c981812",
+            "path": "assets/discordh.png"
+          }
+        },
+        {
+          "id": "exit.png",
+          "name": "exit.png",
+          "type": "File",
+          "artifact": {
+            "size": 13939,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/assets/exit.png",
+            "MD5": "d754ab875727ec2260eb438f74314088",
+            "path": "assets/exit.png"
+          }
+        },
+        {
+          "id": "exith.png",
+          "name": "exith.png",
+          "type": "File",
+          "artifact": {
+            "size": 14011,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/assets/exith.png",
+            "MD5": "312433903d734a8ef0d43b8e27974bc3",
+            "path": "assets/exith.png"
+          }
+        },
+        {
+          "id": "exitm.png",
+          "name": "exitm.png",
+          "type": "File",
+          "artifact": {
+            "size": 18467,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/assets/exitm.png",
+            "MD5": "4c7920ef3dc0182a4c8add008344127c",
+            "path": "assets/exitm.png"
+          }
+        },
+        {
+          "id": "exitmh.png",
+          "name": "exitmh.png",
+          "type": "File",
+          "artifact": {
+            "size": 19299,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/assets/exitmh.png",
+            "MD5": "e8b2966a4d5c7f6e90d463d8da97a3cd",
+            "path": "assets/exitmh.png"
+          }
+        },
+        {
+          "id": "logo.png",
+          "name": "logo.png",
+          "type": "File",
+          "artifact": {
+            "size": 77922,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/assets/logo.png",
+            "MD5": "f177deceb19fe1ca3d69587a49b6301a",
+            "path": "assets/logo.png"
+          }
+        },
+        {
+          "id": "modoptions.png",
+          "name": "modoptions.png",
+          "type": "File",
+          "artifact": {
+            "size": 17332,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/assets/modoptions.png",
+            "MD5": "c32e1fb4745ba001cd68fe1eb28a29a3",
+            "path": "assets/modoptions.png"
+          }
+        },
+        {
+          "id": "modoptionsh.png",
+          "name": "modoptionsh.png",
+          "type": "File",
+          "artifact": {
+            "size": 17616,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/assets/modoptionsh.png",
+            "MD5": "ddd55fccf042e3fe1bff088b836f7fc5",
+            "path": "assets/modoptionsh.png"
+          }
+        },
+        {
+          "id": "mods.png",
+          "name": "mods.png",
+          "type": "File",
+          "artifact": {
+            "size": 13961,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/assets/mods.png",
+            "MD5": "2871123fa12469d3044f4a703b0d4fdd",
+            "path": "assets/mods.png"
+          }
+        },
+        {
+          "id": "modsh.png",
+          "name": "modsh.png",
+          "type": "File",
+          "artifact": {
+            "size": 14201,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/assets/modsh.png",
+            "MD5": "88a7003d5c71dbe3b42813dfa8273828",
+            "path": "assets/modsh.png"
+          }
+        },
+        {
+          "id": "official.png",
+          "name": "official.png",
+          "type": "File",
+          "artifact": {
+            "size": 14141,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/assets/official.png",
+            "MD5": "ee5ce5ff6ba3a4a29a440bab515705bf",
+            "path": "assets/official.png"
+          }
+        },
+        {
+          "id": "officialh.png",
+          "name": "officialh.png",
+          "type": "File",
+          "artifact": {
+            "size": 14152,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/assets/officialh.png",
+            "MD5": "dd978b7e9a7695c66bccd091d969b8d1",
+            "path": "assets/officialh.png"
+          }
+        },
+        {
+          "id": "options.png",
+          "name": "options.png",
+          "type": "File",
+          "artifact": {
+            "size": 14313,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/assets/options.png",
+            "MD5": "1d566641c5d2b41b506efe09a929c115",
+            "path": "assets/options.png"
+          }
+        },
+        {
+          "id": "optionsh.png",
+          "name": "optionsh.png",
+          "type": "File",
+          "artifact": {
+            "size": 14221,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/assets/optionsh.png",
+            "MD5": "f5f61e2f329e5e772b4e76c980fe5707",
+            "path": "assets/optionsh.png"
+          }
+        },
+        {
+          "id": "optionsm.png",
+          "name": "optionsm.png",
+          "type": "File",
+          "artifact": {
+            "size": 18639,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/assets/optionsm.png",
+            "MD5": "ccba2bfcabbcae24fe9a35f8bf459d7e",
+            "path": "assets/optionsm.png"
+          }
+        },
+        {
+          "id": "optionsmh.png",
+          "name": "optionsmh.png",
+          "type": "File",
+          "artifact": {
+            "size": 18691,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/assets/optionsmh.png",
+            "MD5": "ab570fff9b03e35d93e009d1ce32a5ec",
+            "path": "assets/optionsmh.png"
+          }
+        },
+        {
+          "id": "statistics.png",
+          "name": "statistics.png",
+          "type": "File",
+          "artifact": {
+            "size": 15707,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/assets/statistics.png",
+            "MD5": "52485fcb0e12c0b49542f0e2da61ede7",
+            "path": "assets/statistics.png"
+          }
+        },
+        {
+          "id": "statisticsh.png",
+          "name": "statisticsh.png",
+          "type": "File",
+          "artifact": {
+            "size": 15959,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/assets/statisticsh.png",
+            "MD5": "549d51561b7a466543eb22de6e348ebe",
+            "path": "assets/statisticsh.png"
+          }
+        },
+        {
+          "id": "NewTextures1.0.5.2.zip",
+          "name": "NewTextures 1.0.5.2.zip",
+          "type": "File",
+          "artifact": {
+            "size": 11074142,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/resourcepacks/NewTextures%201.0.5.2.zip",
+            "MD5": "107c91d9c8e08b8e57bfebdc0a25ebd2",
+            "path": "resourcepacks/NewTextures 1.0.5.2.zip"
+          }
+        },
+        {
+          "id": "store.png",
+          "name": "store.png",
+          "type": "File",
+          "artifact": {
+            "size": 15155,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/assets/store.png",
+            "MD5": "b9aeea5e3c559dd772ae4aa04e6ef698",
+            "path": "assets/store.png"
+          }
+        },
+        {
+          "id": "storeh.png",
+          "name": "storeh.png",
+          "type": "File",
+          "artifact": {
+            "size": 15468,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/assets/storeh.png",
+            "MD5": "66ea77900dd2f45592f0ae02fea91080",
+            "path": "assets/storeh.png"
+          }
+        },
+        {
+          "id": "aether.cfg",
+          "name": "aether.cfg",
+          "type": "File",
+          "artifact": {
+            "size": 1322,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/config/aether.cfg",
+            "MD5": "5b5304d0c95e1f68874516b95ad4cf6e",
+            "path": "config/aether.cfg"
+          }
+        },
+        {
+          "id": "config.txt",
+          "name": "config.txt",
+          "type": "File",
+          "artifact": {
+            "size": 1744,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/config/fancymenu/config.txt",
+            "MD5": "3abdfd5a44458fdac6da55ad753be2b1",
+            "path": "config/fancymenu/config.txt"
+          }
+        },
+        {
+          "id": "config.cfg",
+          "name": "config.cfg",
+          "type": "File",
+          "artifact": {
+            "size": 15327,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/config/thebetweenlands/config.cfg",
+            "MD5": "b1d8a967a60b8eed14f53e14726e49d8",
+            "path": "config/thebetweenlands/config.cfg"
+          }
+        },
+        {
+          "id": "lunarcraft_fm.txt",
+          "name": "lunarcraft_fm.txt",
+          "type": "File",
+          "artifact": {
+            "size": 52,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/config/fancymenu/customguis/lunarcraft_fm.txt",
+            "MD5": "0224b38c129834d27fa59f6e61da9568",
+            "path": "config/fancymenu/customguis/lunarcraft_fm.txt"
+          }
+        },
+        {
+          "id": "lcloading.txt",
+          "name": "lcloading.txt",
+          "type": "File",
+          "artifact": {
+            "size": 3937,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/config/fancymenu/customization/lcloading.txt",
+            "MD5": "d30bdc22fe0912d0815f67c9814b817f",
+            "path": "config/fancymenu/customization/lcloading.txt"
+          }
+        },
+        {
+          "id": "customizablemenus.txt",
+          "name": "customizablemenus.txt",
+          "type": "File",
+          "artifact": {
+            "size": 401,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/config/fancymenu/customizablemenus.txt",
+            "MD5": "0904ae98f47ad6d53b3181d722e0ba1e",
+            "path": "config/fancymenu/customizablemenus.txt"
+          }
+        },
+        {
+          "id": "lcmultiplayer.txt",
+          "name": "lcmultiplayer.txt",
+          "type": "File",
+          "artifact": {
+            "size": 10402,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/config/fancymenu/customization/.disabled/lcmultiplayer.txt",
+            "MD5": "2ce53dc464d72ddce874ee01a195992a",
+            "path": "config/fancymenu/customization/.disabled/lcmultiplayer.txt"
+          }
+        },
+        {
+          "id": "lunarcraft_fm.txt",
+          "name": "lunarcraft_fm.txt",
+          "type": "File",
+          "artifact": {
+            "size": 21015,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/config/fancymenu/customization/lunarcraft_fm.txt",
+            "MD5": "4c0911ba53521d99be50bc0c43e39b63",
+            "path": "config/fancymenu/customization/lunarcraft_fm.txt"
+          }
+        },
+        {
+          "id": "lunarcraft_pause_menu.txt",
+          "name": "lunarcraft_pause_menu.txt",
+          "type": "File",
+          "artifact": {
+            "size": 17101,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/config/fancymenu/customization/lunarcraft_pause_menu.txt",
+            "MD5": "c0071b96b04e7e6e21b19015c8659315",
+            "path": "config/fancymenu/customization/lunarcraft_pause_menu.txt"
+          }
+        },
+        {
+          "id": "MultiplayerMenu.txt",
+          "name": "MultiplayerMenu.txt",
+          "type": "File",
+          "artifact": {
+            "size": 10098,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/config/fancymenu/customization/MultiplayerMenu.txt",
+            "MD5": "7ca626620398741a93a45bb809eec5d6",
+            "path": "config/fancymenu/customization/MultiplayerMenu.txt"
+          }
+        },
+        {
+          "id": "lcchat.txt",
+          "name": "lcchat.txt",
+          "type": "File",
+          "artifact": {
+            "size": 1916,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/config/fancymenu/customization/lcchat.txt",
+            "MD5": "19881884495ca504cf4a1ca91a51857b",
+            "path": "config/fancymenu/customization/lcchat.txt"
+          }
+        },
+        {
+          "id": "overridemenu_GuiMultiplayer.txt",
+          "name": "overridemenu_GuiMultiplayer.txt",
+          "type": "File",
+          "artifact": {
+            "size": 779,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/config/fancymenu/customization/overridemenu_GuiMultiplayer.txt",
+            "MD5": "ac4b215f0d6f0817d1e69fb046cec0a3",
+            "path": "config/fancymenu/customization/overridemenu_GuiMultiplayer.txt"
+          }
+        },
+        {
+          "id": "menu_identifiers.db",
+          "name": "menu_identifiers.db",
+          "type": "File",
+          "artifact": {
+            "size": 10497,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/config/fancymenu/menu_identifiers.db",
+            "MD5": "7ea7268db5d58f0ed6b4ffe8bec943b9",
+            "path": "config/fancymenu/menu_identifiers.db"
+          }
+        },
+        {
+          "id": "user_variables.db",
+          "name": "user_variables.db",
+          "type": "File",
+          "artifact": {
+            "size": 23,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/config/fancymenu/user_variables.db",
+            "MD5": "458e4f3f673e3fea22fb92bf76fcf912",
+            "path": "config/fancymenu/user_variables.db"
+          }
+        },
+        {
+          "id": "icon.png",
+          "name": "icon.png",
+          "type": "File",
+          "artifact": {
+            "size": 2366,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/config/itlt/icon.png",
+            "MD5": "0cda4108eae932efb666ce484b56f6f1",
+            "path": "config/itlt/icon.png"
+          }
+        },
+        {
+          "id": "itlt.cfg",
+          "name": "itlt.cfg",
+          "type": "File",
+          "artifact": {
+            "size": 1475,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/config/itlt.cfg",
+            "MD5": "a6ba172774c14a992bc43170181b4f14",
+            "path": "config/itlt.cfg"
+          }
+        },
+        {
+          "id": "lcinventory.txt",
+          "name": "lcinventory.txt",
+          "type": "File",
+          "artifact": {
+            "size": 9689,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/config/fancymenu/customization/lcinventory.txt",
+            "MD5": "8b2a5cbd14a5e00c333613ab4cb00a15",
+            "path": "config/fancymenu/customization/lcinventory.txt"
+          }
+        },
+        {
+          "id": "optionsdpls.txt",
+          "name": "options.txt",
+          "type": "File",
+          "artifact": {
+            "size": 162,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/config/drippyloadingscreen/options.txt",
+            "MD5": "422b46098fc009b4e6a0b1b16c61e17c",
+            "path": "config/drippyloadingscreen/options.txt"
+          }
+        },
+        {
+          "id": "optionsfm.txt",
+          "name": "options.txt",
+          "type": "File",
+          "artifact": {
+            "size": 1931,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/config/fancymenu/options.txt",
+            "MD5": "55103a568577bf658d75cece128eb6d7",
+            "path": "config/fancymenu/options.txt"
+          }
+        },
+        {
+          "id": "capegiver.js",
+          "name": "capegiver.js",
+          "type": "File",
+          "artifact": {
+            "size": 612,
+            "url": "https://dl.foudremagic.fr/servers/lunarcraft-live/files/kubejs/client_scripts/capegiver.js",
+            "MD5": "3f556bbaccde9324c32eee45c52f6db8",
+            "path": "/kubejs/client_scripts/capegiver.js"
+          }
+        }
+      ]
+    }
+  ]
+}

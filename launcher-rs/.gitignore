@@ -1,0 +1,9 @@
+src-tauri/target/
+src-tauri/gen/
+build.log
+build.out
+build.err
+.sync.zip
+bundle.out
+bundle.err
+build.done

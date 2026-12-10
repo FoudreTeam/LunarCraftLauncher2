@@ -1,0 +1,9 @@
+<component name="libraryTable">
+  <library name="PackXZExtract2">
+    <CLASSES>
+      <root url="jar://$PROJECT_DIR$/dist/win-unpacked/resources/libraries/java/PackXZExtract.jar!/" />
+    </CLASSES>
+    <JAVADOC />
+    <SOURCES />
+  </library>
+</component>
