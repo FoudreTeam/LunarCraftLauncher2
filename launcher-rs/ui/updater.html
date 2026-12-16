@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <title>LunarCraft Launcher</title>
+    <link rel="stylesheet" href="css/updater.css">
+    <script type="module" src="js/updater.js"></script>
+</head>
+<body data-tauri-drag-region>
+    <canvas id="stars" data-tauri-drag-region></canvas>
+    <main data-tauri-drag-region>
+        <svg class="moon" viewBox="0 0 210 210" aria-hidden="true">
+            <defs>
+                <radialGradient id="halo"><stop offset="0" stop-color="#f6d47a" stop-opacity=".38"/><stop offset=".6" stop-color="#b598ff" stop-opacity=".1"/><stop offset="1" stop-color="#b598ff" stop-opacity="0"/></radialGradient>
+                <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0bd"/><stop offset=".6" stop-color="#f6d47a"/><stop offset="1" stop-color="#d9a94a"/></linearGradient>
+            </defs>
+            <circle class="halo" cx="105" cy="100" r="100" fill="url(#halo)"/>
+            <path class="stroke" d="M118 22A80 80 0 1 0 186 132 64 64 0 1 1 118 22z"/>
+            <path class="fill" d="M118 22A80 80 0 1 0 186 132 64 64 0 1 1 118 22z" fill="url(#gold)"/>
+        </svg>
+        <h1>LunarCraft</h1>
+        <p id="msg">Recherche de mises à jour…</p>
+        <div class="bar"><i id="bar"></i></div>
+        <small id="detail">&nbsp;</small>
+    </main>
+</body>
+</html>

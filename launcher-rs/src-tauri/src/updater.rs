@@ -61,6 +61,11 @@ fn yml_name() -> &'static str {
 }
 
 pub fn current_version() -> semver::Version {
+    // Développement : LUNARCRAFT_TEST_UPDATE=3.0.0 fait croire à une ancienne version (test du mini launcher).
+    #[cfg(debug_assertions)]
+    if let Some(v) = std::env::var("LUNARCRAFT_TEST_UPDATE").ok().and_then(|v| semver::Version::parse(&v).ok()) {
+        return v;
+    }
     semver::Version::parse(env!("CARGO_PKG_VERSION")).unwrap_or_else(|_| semver::Version::new(0, 0, 0))
 }
 

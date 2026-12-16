@@ -1,6 +1,7 @@
 //! LunarCraft Launcher : moteur en Rust, interface web légère (Tauri).
 
 mod auth;
+mod bootstrap;
 mod config;
 mod distro;
 mod download;
@@ -68,6 +69,7 @@ fn window_ready(app: AppHandle) {
         let _ = w.show();
         let _ = w.set_focus();
     }
+    bootstrap::close_updater(&app);
 }
 
 // ---------------------------------------------------------------------------
@@ -505,7 +507,7 @@ pub fn run() {
 
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            if let Some(w) = app.get_webview_window("main") {
+            if let Some(w) = app.get_webview_window("main").or_else(|| app.get_webview_window("updater")) {
                 let _ = w.unminimize();
                 let _ = w.show();
                 let _ = w.set_focus();
@@ -532,21 +534,15 @@ pub fn run() {
                     }
                 });
             }
-            // Filet de sécurité : la fenêtre s'affiche même si l'interface tarde.
-            let handle = app.handle().clone();
-            tauri::async_runtime::spawn(async move {
-                tokio::time::sleep(std::time::Duration::from_secs(5)).await;
-                if let Some(w) = handle.get_webview_window("main") {
-                    if !w.is_visible().unwrap_or(true) {
-                        let _ = w.show();
-                    }
-                }
-            });
+            // Le mini launcher (fenêtre « updater ») s'ouvre en premier ; filet de sécurité
+            // pour que le launcher s'affiche quoi qu'il arrive.
+            bootstrap::spawn_failsafe(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             app_info,
             window_ready,
+            bootstrap::bootstrap,
             get_settings,
             save_settings,
             get_accounts,
