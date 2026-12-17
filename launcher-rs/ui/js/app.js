@@ -4,6 +4,8 @@ import { invoke, listen, appWindow, pick, asError } from './api.js';
 import { startSky } from './sky.js';
 import { Moon } from './moon.js';
 
+const T = window.__TAURI__;
+
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -200,12 +202,37 @@ function splashStatus(text) {
     s.replaceChildren(el('span', {}, text));
 }
 
+// Textes agrandis (Windows > Accessibilité > Taille du texte) : la WebView agrandit tout son
+// contenu, la place disponible rétrécit d'autant. On agrandit la fenêtre du même facteur (dans
+// la limite de l'écran) ; la mise en page souple du CSS s'occupe du reste.
+async function fitWindowToTextScale() {
+    try {
+        const win = appWindow();
+        const [phys, dpi] = await Promise.all([win.innerSize(), win.scaleFactor()]);
+        const zoom = phys.width / dpi / window.innerWidth;
+        if (!(zoom > 1.05)) return;
+        let w = 1200 * zoom, h = 730 * zoom;
+        const mon = await T.window.currentMonitor();
+        if (mon) {
+            const s = mon.scaleFactor || dpi;
+            w = Math.min(w, mon.size.width / s * 0.94);
+            h = Math.min(h, mon.size.height / s * 0.9);
+        }
+        // La taille minimale (900×580) ne doit pas rendre la fenêtre plus grande que l'écran.
+        await win.setMinSize(new T.dpi.LogicalSize(Math.round(Math.min(900, w)), Math.round(Math.min(580, h))));
+        await win.setSize(new T.dpi.LogicalSize(Math.round(w), Math.round(h)));
+        await win.center();
+    } catch (e) {
+        console.warn('fitWindowToTextScale', e);
+    }
+}
+
 async function boot() {
     splashTitle();
     bindWindow();
     sky = startSky();
     moon = new Moon();
-    requestAnimationFrame(() => requestAnimationFrame(() => invoke('window_ready')));
+    fitWindowToTextScale().finally(() => requestAnimationFrame(() => requestAnimationFrame(() => invoke('window_ready'))));
 
     let msg = 0;
     const ticker = setInterval(() => splashStatus(SPLASH_MESSAGES[++msg % SPLASH_MESSAGES.length]), 1300);
@@ -770,7 +797,11 @@ function closeSettings() {
 
 function switchTab(tab) {
     settingsTab = tab;
-    for (const t of document.querySelectorAll('.tab')) t.classList.toggle('on', t.dataset.tab === tab);
+    for (const t of document.querySelectorAll('.tab')) {
+        t.classList.toggle('on', t.dataset.tab === tab);
+        // Onglets en ligne (fenêtre étroite ou textes agrandis) : l'onglet choisi reste visible.
+        if (t.dataset.tab === tab) t.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
     const pane = $('settingsPane');
     pane.replaceChildren();
     const section = el('section');

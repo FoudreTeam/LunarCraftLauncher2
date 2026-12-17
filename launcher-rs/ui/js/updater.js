@@ -10,9 +10,13 @@ function mo(n) {
 function stars() {
     const c = $('stars');
     const g = c.getContext('2d');
-    const dpr = window.devicePixelRatio || 1;
-    c.width = c.clientWidth * dpr; c.height = c.clientHeight * dpr;
-    g.scale(dpr, dpr);
+    const size = () => {
+        const dpr = window.devicePixelRatio || 1;
+        c.width = c.clientWidth * dpr; c.height = c.clientHeight * dpr;
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    size();
+    window.addEventListener('resize', () => { size(); list.forEach(s => { s.x = Math.random() * c.clientWidth; s.y = Math.random() * c.clientHeight; }); });
     const list = Array.from({ length: 70 }, () => ({ x: Math.random() * c.clientWidth, y: Math.random() * c.clientHeight, r: 0.3 + Math.random() * 1.1, t: Math.random() * 6 }));
     (function frame(t) {
         g.clearRect(0, 0, c.width, c.height);
@@ -46,8 +50,30 @@ T.event.listen('bootstrap://status', e => {
     }
 });
 
+// Textes agrandis (Windows > Accessibilité > Taille du texte) : la WebView agrandit tout son
+// contenu, la place réelle rétrécit d'autant. On agrandit la fenêtre du même facteur pour que
+// rien ne dépasse ; si l'écran est trop petit, la mise en page souple prend le relais.
+async function fitWindow() {
+    try {
+        const win = T.window.getCurrentWindow();
+        const [phys, dpi] = await Promise.all([win.innerSize(), win.scaleFactor()]);
+        const zoom = phys.width / dpi / window.innerWidth;
+        if (!(zoom > 1.05)) return;
+        let w = 420 * zoom, h = 300 * zoom;
+        const mon = await T.window.currentMonitor();
+        if (mon) {
+            const s = mon.scaleFactor || dpi;
+            w = Math.min(w, mon.size.width / s * 0.9);
+            h = Math.min(h, mon.size.height / s * 0.85);
+        }
+        await win.setSize(new T.dpi.LogicalSize(Math.round(w), Math.round(h)));
+        await win.center();
+    } catch (e) { console.warn('fitWindow', e); }
+}
+
 stars();
 requestAnimationFrame(async () => {
+    await fitWindow();
     await T.window.getCurrentWindow().show();
     T.core.invoke('bootstrap');
 });
