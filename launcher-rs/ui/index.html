@@ -8,11 +8,11 @@
     <script src="js/purify.min.js"></script>
     <script type="module" src="js/app.js"></script>
 </head>
-<body>
+<body class="no-nav">
     <!-- Icônes -->
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
         <defs>
-                    <radialGradient id="haloGrad">
+            <radialGradient id="haloGrad">
                         <stop offset="0" stop-color="#f6d47a" stop-opacity=".35"/>
                         <stop offset=".55" stop-color="#b598ff" stop-opacity=".12"/>
                         <stop offset="1" stop-color="#b598ff" stop-opacity="0"/>
@@ -53,30 +53,56 @@
             <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol>
             <symbol id="i-star4" viewBox="0 0 20 20"><path d="M10 0c.8 5.2 4.8 9.2 10 10-5.2.8-9.2 4.8-10 10-.8-5.2-4.8-9.2-10-10C5.2 9.2 9.2 5.2 10 0z"/></symbol>
             <symbol id="i-cloud" viewBox="0 0 220 90"><path d="M24 88c-13 0-23-9-23-21 0-11 9-20 21-21 1-17 15-30 32-30 7 0 13 2 18 6C79 8 95-1 114 1c21 2 37 19 38 39 4-2 8-3 13-3 18 0 32 13 33 30 11 1 21 10 21 21H24z"/></symbol>
+                    <symbol id="i-eye" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g></symbol>
+            <symbol id="i-textsize" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19l5-13 5 13M4.8 14.5h6.4M15 19l3-8 3 8M15.9 16.5h4.2"/></g></symbol>
+            <symbol id="i-home" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5L12 3.5l8.5 7"/><path d="M5.5 9v10.5a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V9"/></g></symbol>
+            <symbol id="i-grid" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="5" cy="5" r="2.2"/><circle cx="12" cy="5" r="2.2"/><circle cx="19" cy="5" r="2.2"/><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/><circle cx="5" cy="19" r="2.2"/><circle cx="12" cy="19" r="2.2"/><circle cx="19" cy="19" r="2.2"/></g></symbol>
+            <symbol id="i-sliders" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.3"/><circle cx="9" cy="17" r="2.3"/></g></symbol>
+            <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.8v14.4a1 1 0 0 0 1.5.86l11.6-7.2a1 1 0 0 0 0-1.72L8.5 3.94A1 1 0 0 0 7 4.8z" fill="currentColor"/></symbol>
+            <symbol id="i-globe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c2.6 2.8 3.9 6 3.9 9.5s-1.3 6.7-3.9 9.5c-2.6-2.8-3.9-6-3.9-9.5s1.3-6.7 3.9-9.5z"/></g></symbol>
+            <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
         </defs>
     </svg>
 
-    <!-- Ciel animé -->
+    <!-- Fond : captures du serveur en fondu, lueurs lunaires, ciel étoilé -->
     <div id="sky">
         <div class="bg-slides"></div>
-        <div class="aurora"><span></span><span></span><span></span></div>
-        <div class="sky-shade"></div>
+        <div class="orbs"><i class="o1"></i><i class="o2"></i><i class="o3"></i></div>
         <canvas id="stars"></canvas>
-        <svg class="clouds back" viewBox="0 0 2400 190" preserveAspectRatio="none" aria-hidden="true"><g fill="#272061"><path d="M0 140 c11 -78 209 -78 220 0 c16 -70 295 -70 311 0 c15 -80 284 -80 299 0 c10 -77 183 -77 193 0 c9 -44 168 -44 177 0 V190 H0Z"/><path transform="translate(1200 0)" d="M0 140 c11 -78 209 -78 220 0 c16 -70 295 -70 311 0 c15 -80 284 -80 299 0 c10 -77 183 -77 193 0 c9 -44 168 -44 177 0 V190 H0Z"/></g></svg>
-        <svg class="clouds front" viewBox="0 0 2400 190" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="cloudGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b2f86" stop-opacity=".6"/><stop offset=".6" stop-color="#15113a"/><stop offset="1" stop-color="#0b0920"/></linearGradient></defs><g fill="url(#cloudGrad)"><path d="M0 165 c8 -36 153 -36 161 0 c7 -53 132 -53 139 0 c8 -67 162 -67 170 0 c10 -33 193 -33 203 0 c6 -62 120 -62 126 0 c6 -43 123 -43 129 0 c11 -32 214 -32 225 0 c2 -35 45 -35 47 0 V190 H0Z"/><path transform="translate(1200 0)" d="M0 165 c8 -36 153 -36 161 0 c7 -53 132 -53 139 0 c8 -67 162 -67 170 0 c10 -33 193 -33 203 0 c6 -62 120 -62 126 0 c6 -43 123 -43 129 0 c11 -32 214 -32 225 0 c2 -35 45 -35 47 0 V190 H0Z"/></g></svg>
+        <div class="sky-shade"></div>
     </div>
 
-    <!-- Barre de titre -->
-    <header id="titlebar" data-tauri-drag-region>
-        <div class="brand"><img src="img/icon.png" alt="">LunarCraft</div>
-        <div class="spacer" data-tauri-drag-region></div>
-        <button id="updatePill" class="update-pill hidden" title="Installer la mise à jour">
-            <svg width="14" height="14"><use href="#i-download"/></svg><span>Mise à jour</span><i class="bar"></i>
-        </button>
-        <div class="win">
-            <button id="winMin" title="Réduire"><svg><use href="#i-min"/></svg></button>
-            <button id="winMax" title="Agrandir"><svg><use href="#i-max"/></svg></button>
-            <button id="winClose" class="close" title="Fermer"><svg><use href="#i-close"/></svg></button>
+    <!-- Barre du haut : éléments flottants en verre -->
+    <header id="topbar" data-tauri-drag-region>
+        <div class="brand" data-tauri-drag-region>
+            <img src="img/icon.png" alt="">
+            <span class="wordmark">LunarCraft</span>
+        </div>
+        <nav class="navtabs lg refract" id="navTabs">
+            <i class="navtab-glider" id="navGlider"></i>
+            <button class="navtab on" data-view="home"><svg><use href="#i-home"/></svg><span data-i18n="nav.home">Accueil</span></button>
+            <button class="navtab" data-view="news"><svg><use href="#i-news"/></svg><span data-i18n="nav.news">Actualités</span></button>
+            <button class="navtab" data-view="mods"><svg><use href="#i-puzzle"/></svg><span data-i18n="nav.mods">Mods</span></button>
+            <button class="navtab" data-view="settings"><svg><use href="#i-gear"/></svg><span data-i18n="nav.settings">Réglages</span></button>
+        </nav>
+        <div class="top-right">
+            <button id="updatePill" class="update-pill lg hidden" data-i18n-title="upd.install">
+                <svg width="14" height="14"><use href="#i-download"/></svg><span data-i18n="upd.pillShort">Mise à jour</span><i class="bar"></i>
+            </button>
+            <div class="acc-wrap">
+                <button class="acc-btn lg refract" id="accountChip" data-i18n-title="nav.account">
+                    <img id="accAvatar" alt="">
+                    <span class="acc-name" id="accName">—</span>
+                    <svg class="caret"><use href="#i-caret"/></svg>
+                    <i class="acc-dot hidden" id="accDot"></i>
+                </button>
+                <div class="menu lg hidden" id="accountMenu"></div>
+            </div>
+            <div class="win lg refract">
+                <button id="winMin" data-i18n-title="win.min"><svg><use href="#i-min"/></svg></button>
+                <button id="winMax" data-i18n-title="win.max"><svg><use href="#i-max"/></svg></button>
+                <button id="winClose" class="close" data-i18n-title="win.close"><svg><use href="#i-close"/></svg></button>
+            </div>
         </div>
     </header>
 
@@ -95,7 +121,7 @@
                 <use class="star s4" href="#i-star4" x="186" y="176" width="14" height="14" fill="#f6d47a"/>
             </svg>
             <div class="splash-title" id="splashTitle"></div>
-            <div class="splash-status" id="splashStatus"><span>Réveil de la lune…</span></div>
+            <div class="splash-status" id="splashStatus"><span>&nbsp;</span></div>
             <div class="splash-bar"><i></i></div>
             <div class="splash-error hidden" id="splashError"></div>
         </div>
@@ -104,128 +130,107 @@
     <main id="app">
         <!-- Connexion -->
         <section id="view-login" class="view">
-            <div class="login-card glass stagger">
+            <div class="login-card lg stagger">
                 <svg class="mini-moon" viewBox="0 0 210 210" aria-hidden="true">
                     <circle cx="105" cy="100" r="100" fill="url(#haloGrad)"/>
                     <path d="M118 22A80 80 0 1 0 186 132 64 64 0 1 1 118 22z" fill="url(#moonGrad)"/>
                     <use href="#i-cloud" x="70" y="128" width="120" height="50" fill="url(#cloudFill)" stroke="#b598ff" stroke-width="4"/>
                     <use href="#i-star4" x="150" y="40" width="20" height="20" fill="#f6d47a"/>
                 </svg>
-                <h1>Bienvenue sur <em>LunarCraft</em></h1>
-                <p id="loginLead">Connectez-vous avec le compte Microsoft qui possède Minecraft.</p>
-                <button id="loginBtn" class="btn btn-gold btn-ms">
+                <h1 data-i18n-html="login.title"></h1>
+                <p id="loginLead"></p>
+                <button id="loginBtn" class="btn btn-primary btn-ms">
                     <span class="ms-logo"><i style="background:#f25022"></i><i style="background:#7fba00"></i><i style="background:#00a4ef"></i><i style="background:#ffb900"></i></span>
-                    Se connecter avec Microsoft
+                    <span class="lbl" data-i18n="login.button"></span>
                 </button>
                 <ol class="steps hidden" id="loginSteps"></ol>
-                <div class="login-note"><svg><use href="#i-lock"/></svg>Votre mot de passe est saisi chez Microsoft, jamais dans le launcher.</div>
-                <button id="loginBack" class="btn btn-link hidden">Retour</button>
+                <div class="login-note"><svg><use href="#i-lock"/></svg><span data-i18n="login.note"></span></div>
+                <button id="loginBack" class="btn btn-link hidden" data-i18n="login.back"></button>
             </div>
         </section>
 
         <!-- Accueil -->
         <section id="view-home" class="view">
-            <div class="home-top">
-                <div style="position:relative">
-                    <button class="account-chip" id="accountChip">
-                        <img id="accAvatar" alt="">
-                        <span class="who"><b id="accName">—</b><small>Compte Microsoft</small></span>
-                        <svg class="caret"><use href="#i-caret"/></svg>
-                    </button>
-                    <div class="menu glass hidden" id="accountMenu"></div>
-                </div>
-                <button class="icon-btn" id="openSettings" title="Réglages"><svg><use href="#i-gear"/></svg></button>
-            </div>
-
-            <div class="home-left stagger">
-                <div class="eyebrow" id="homeEyebrow">Serveur moddé</div>
-                <h1 class="home-title" id="homeTitle">LunarCraft</h1>
-                <p class="home-desc" id="homeDesc"></p>
-                <div class="chips">
-                    <span class="chip"><i class="live" id="statusDot"></i><span id="statusText">Connexion au serveur…</span></span>
-                    <span class="chip hidden" id="pingChip"><svg><use href="#i-signal"/></svg><span id="pingText"></span></span>
-                    <span class="chip"><svg><use href="#i-cube"/></svg><span id="versionText">Minecraft</span></span>
-                    <span class="chip"><svg><use href="#i-puzzle"/></svg><span id="modsText">Mods</span></span>
-                </div>
-                <div class="play-zone">
-                    <button class="moon-btn idle" id="playBtn" aria-label="Jouer">
-                        <svg viewBox="0 0 200 200" aria-hidden="true">
-                            <defs>
-                                <radialGradient id="playGlow">
-                                    <stop offset=".45" stop-color="#f6d47a" stop-opacity=".55"/>
-                                    <stop offset=".7" stop-color="#b598ff" stop-opacity=".15"/>
-                                    <stop offset="1" stop-color="#b598ff" stop-opacity="0"/>
-                                </radialGradient>
-                                <radialGradient id="litGrad" cx=".38" cy=".35" r=".75">
-                                    <stop offset="0" stop-color="#fff6d6"/>
-                                    <stop offset=".55" stop-color="#f6d47a"/>
-                                    <stop offset="1" stop-color="#cf9a3c"/>
-                                </radialGradient>
-                                <radialGradient id="darkGrad" cx=".4" cy=".35" r=".8">
-                                    <stop offset="0" stop-color="#2c2464"/>
-                                    <stop offset="1" stop-color="#14103a"/>
-                                </radialGradient>
-                                <clipPath id="moonClip"><circle cx="100" cy="100" r="70"/></clipPath>
-                            </defs>
-                            <circle class="glow" id="moonGlow" cx="100" cy="100" r="100" fill="url(#playGlow)"/>
-                            <g class="orbit">
-                                <use href="#i-star4" x="92" y="2" width="16" height="16" fill="#f6d47a"/>
-                                <use href="#i-star4" x="180" y="120" width="9" height="9" fill="#cfc8ee"/>
-                                <use href="#i-star4" x="14" y="140" width="11" height="11" fill="#f6d47a"/>
-                            </g>
-                            <g class="moon-body">
-                                <circle cx="100" cy="100" r="70" fill="url(#darkGrad)" stroke="rgba(207,200,238,.25)" stroke-width="1.5"/>
-                                <path id="moonLit" fill="url(#litGrad)" d=""/>
-                                <g clip-path="url(#moonClip)" fill="#000" opacity=".07">
-                                    <circle cx="78" cy="82" r="13"/><circle cx="122" cy="120" r="17"/><circle cx="120" cy="70" r="7"/><circle cx="80" cy="128" r="8"/>
-                                </g>
-                            </g>
-                        </svg>
-                        <span class="label">JOUER</span>
-                        <span class="pct" id="playPct">0%</span>
-                    </button>
-                    <div class="play-info">
-                        <div class="phase" id="phaseTitle">Prêt à jouer</div>
-                        <div class="phase-sub" id="phaseSub">La lune vous attend.</div>
+            <div class="home-grid">
+                <div class="hero stagger">
+                    <div class="kicker" id="homeKicker"></div>
+                    <h1 class="hero-title" id="homeTitle">LunarCraft</h1>
+                    <div class="hero-chips">
+                        <span class="chip lg"><svg><use href="#i-cube"/></svg><span id="versionText"></span></span>
+                        <span class="chip lg"><svg><use href="#i-puzzle"/></svg><span id="modsText"></span></span>
+                    </div>
+                    <div class="hero-actions">
+                        <button class="play-btn lg refract idle" id="playBtn">
+                            <i class="fill" id="playFill"></i>
+                            <span class="play-label"><svg class="ico-play"><use href="#i-play"/></svg><i class="pulse"></i><span id="playLabel"></span></span>
+                        </button>
+                        <button class="round-btn lg refract" id="optionsBtn" data-i18n-title="home.options"><svg><use href="#i-sliders"/></svg></button>
+                        <button class="btn btn-glass btn-sm hidden" id="cancelBtn" data-i18n="play.cancel"></button>
+                        <button class="btn btn-glass btn-sm hidden" id="logBtn"><svg><use href="#i-terminal"/></svg><span data-i18n="play.log"></span></button>
+                    </div>
+                    <div class="launch-status" id="launchStatus">
+                        <div class="phase" id="phaseTitle"></div>
+                        <div class="phase-sub" id="phaseSub"></div>
                         <div class="progress" id="progress"><i id="progressBar"></i></div>
-                        <div class="play-actions">
-                            <button class="btn btn-ghost btn-sm hidden" id="cancelBtn">Annuler</button>
-                            <button class="btn btn-ghost btn-sm hidden" id="logBtn"><svg><use href="#i-terminal"/></svg>Journal du jeu</button>
-                        </div>
                     </div>
                 </div>
-            </div>
 
-            <div class="home-right stagger">
-                <div class="news-head">
-                    <h2><svg><use href="#i-news"/></svg>Annonces</h2>
-                    <button class="btn btn-link" id="newsRefresh" title="Actualiser"><svg width="16" height="16"><use href="#i-refresh"/></svg></button>
+                <aside class="widgets stagger">
+                    <div class="widget lg server-widget">
+                        <div class="w-head"><span class="w-title"><i class="live" id="statusDot"></i><span id="statusText"></span></span><span class="w-version" id="serverVersion"></span></div>
+                        <div class="w-big"><b id="playersNow">–</b><span id="playersMax"></span></div>
+                        <div class="w-foot">
+                            <span class="w-stat" id="pingChip"><svg><use href="#i-signal"/></svg><span id="pingText">–</span></span>
+                            <span class="w-bar"><i id="playersBar"></i></span>
+                        </div>
+                    </div>
+                    <div class="widget lg news-widget">
+                        <div class="w-head"><span class="w-title"><svg><use href="#i-news"/></svg><span data-i18n="w.news"></span></span>
+                            <button class="w-link" id="seeAllNews"><span data-i18n="w.seeAll"></span><svg><use href="#i-arrow"/></svg></button></div>
+                        <div class="w-news" id="homeNews"></div>
+                    </div>
+                </aside>
+            </div>
+        </section>
+
+        <!-- Actualités -->
+        <section id="view-news" class="view page">
+            <div class="page-inner">
+                <div class="page-head">
+                    <div>
+                        <h2 data-i18n="news.title"></h2>
+                        <p class="lead" data-i18n="news.lead"></p>
+                    </div>
+                    <button class="round-btn lg refract" id="newsRefresh" data-i18n-title="news.refresh"><svg><use href="#i-refresh"/></svg></button>
                 </div>
-                <div class="news-list" id="newsList">
-                    <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+                <div class="news-grid" id="newsList"></div>
+            </div>
+        </section>
+
+        <!-- Mods -->
+        <section id="view-mods" class="view page">
+            <div class="page-inner narrow" id="modsPane"></div>
+        </section>
+
+        <!-- Réglages -->
+        <section id="view-settings" class="view page">
+            <div class="settings-shell">
+                <div class="tabs-wrap lg">
+                <nav class="tabs">
+                    <h2 data-i18n="set.title"></h2>
+                    <button class="tab on" data-tab="account"><svg><use href="#i-user"/></svg><span data-i18n="tab.account"></span></button>
+                    <button class="tab" data-tab="game"><svg><use href="#i-game"/></svg><span data-i18n="tab.game"></span></button>
+                    <button class="tab" data-tab="java"><svg><use href="#i-chip"/></svg><span data-i18n="tab.java"></span></button>
+                    <button class="tab" data-tab="access"><svg><use href="#i-eye"/></svg><span data-i18n="tab.access"></span></button>
+                    <button class="tab" data-tab="launcher"><svg><use href="#i-rocket"/></svg><span data-i18n="tab.launcher"></span></button>
+                    <button class="tab" data-tab="about"><svg><use href="#i-moon"/></svg><span data-i18n="tab.about"></span></button>
+                    <div class="foot" id="settingsFoot"></div>
+                </nav>
                 </div>
+                <div class="pane-wrap lg"><div class="pane" id="settingsPane"></div></div>
             </div>
         </section>
     </main>
-
-    <!-- Réglages -->
-    <aside id="settings">
-        <div class="backdrop" id="settingsBackdrop"></div>
-        <div class="sheet glass">
-            <button class="sheet-close" id="settingsClose" title="Fermer les réglages (Échap)"><svg><use href="#i-close"/></svg><span>Fermer</span></button>
-            <nav class="tabs">
-                <h2>Réglages</h2>
-                <button class="tab on" data-tab="account"><svg><use href="#i-user"/></svg>Comptes</button>
-                <button class="tab" data-tab="game"><svg><use href="#i-game"/></svg>Jeu</button>
-                <button class="tab" data-tab="java"><svg><use href="#i-chip"/></svg>Mémoire &amp; Java</button>
-                <button class="tab" data-tab="mods"><svg><use href="#i-puzzle"/></svg>Mods</button>
-                <button class="tab" data-tab="launcher"><svg><use href="#i-rocket"/></svg>Launcher</button>
-                <button class="tab" data-tab="about"><svg><use href="#i-moon"/></svg>À propos</button>
-                <div class="foot" id="settingsFoot"></div>
-            </nav>
-            <div class="pane" id="settingsPane"></div>
-        </div>
-    </aside>
 
     <div id="modal-root"></div>
     <div id="toasts"></div>

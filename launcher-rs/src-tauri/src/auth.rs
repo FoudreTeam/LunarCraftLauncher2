@@ -70,13 +70,13 @@ fn now_ms() -> i64 {
     chrono::Utc::now().timestamp_millis()
 }
 
-fn step_title(step: Step) -> &'static str {
+fn step_title(step: Step) -> String {
     match step {
-        Step::MsToken => "Connexion à Microsoft",
-        Step::Xbl => "Connexion à Xbox Live",
-        Step::Xsts => "Autorisation Xbox",
-        Step::McToken => "Connexion à Minecraft",
-        Step::McProfile => "Récupération du profil Minecraft",
+        Step::MsToken => tr!("Connexion à Microsoft", "Signing in to Microsoft"),
+        Step::Xbl => tr!("Connexion à Xbox Live", "Signing in to Xbox Live"),
+        Step::Xsts => tr!("Autorisation Xbox", "Xbox authorization"),
+        Step::McToken => tr!("Connexion à Minecraft", "Signing in to Minecraft"),
+        Step::McProfile => tr!("Récupération du profil Minecraft", "Fetching the Minecraft profile"),
     }
 }
 
@@ -138,9 +138,10 @@ async fn call(
     on_step(StepEvent { step, state: "error", attempt: ATTEMPTS });
     Err(AuthFailure::Network(AppError::new(
         "network",
-        format!("{} impossible", step_title(step)),
-        format!(
-            "Les serveurs ne répondent pas pour le moment. Vérifiez votre connexion internet ou réessayez dans quelques minutes.\n({last})"
+        tr!("{} impossible", "{} failed", step_title(step)),
+        tr!(
+            "Les serveurs ne répondent pas pour le moment. Vérifiez votre connexion internet ou réessayez dans quelques minutes.\n({last})",
+            "The servers aren't responding right now. Check your internet connection or try again in a few minutes.\n({last})"
         ),
     )))
 }
@@ -149,28 +150,40 @@ fn explain(step: Step, status: u16, body: &Value) -> AppError {
     if step == Step::Xsts {
         let code = body.get("XErr").and_then(Value::as_u64).unwrap_or(0);
         let msg = match code {
-            2148916233 => Some("Ce compte Microsoft n'a pas de profil Xbox. Connectez-vous une fois sur minecraft.net pour en créer un, puis réessayez."),
-            2148916235 => Some("Xbox Live n'est pas disponible dans votre pays."),
-            2148916236 | 2148916237 => Some("Ce compte doit être vérifié comme adulte sur la page Xbox (Corée du Sud)."),
-            2148916238 => Some("Ce compte appartient à un mineur : un adulte doit l'ajouter à une famille Microsoft pour qu'il puisse jouer."),
+            2148916233 => Some(tr!(
+                "Ce compte Microsoft n'a pas de profil Xbox. Connectez-vous une fois sur minecraft.net pour en créer un, puis réessayez.",
+                "This Microsoft account has no Xbox profile. Sign in once on minecraft.net to create one, then try again."
+            )),
+            2148916235 => Some(tr!("Xbox Live n'est pas disponible dans votre pays.", "Xbox Live isn't available in your country.")),
+            2148916236 | 2148916237 => Some(tr!(
+                "Ce compte doit être vérifié comme adulte sur la page Xbox (Corée du Sud).",
+                "This account must be verified as an adult on the Xbox page (South Korea)."
+            )),
+            2148916238 => Some(tr!(
+                "Ce compte appartient à un mineur : un adulte doit l'ajouter à une famille Microsoft pour qu'il puisse jouer.",
+                "This account belongs to a minor: an adult must add it to a Microsoft family before it can play."
+            )),
             _ => None,
         };
         if let Some(m) = msg {
-            return AppError::new("auth-invalid", "Compte Xbox non autorisé", m);
+            return AppError::new("auth-invalid", tr!("Compte Xbox non autorisé", "Xbox account not allowed"), m);
         }
     }
     if step == Step::McProfile && status == 404 {
         return AppError::new(
             "auth-no-game",
-            "Minecraft non acheté",
-            "Ce compte Microsoft ne possède pas Minecraft Java Edition.",
+            tr!("Minecraft non acheté", "Minecraft not owned"),
+            tr!("Ce compte Microsoft ne possède pas Minecraft Java Edition.", "This Microsoft account doesn't own Minecraft: Java Edition."),
         );
     }
     if step == Step::McToken && status == 403 {
         return AppError::new(
             "auth-invalid",
-            "Connexion à Minecraft refusée",
-            "Minecraft refuse ce compte pour le moment. Si vous venez d'acheter le jeu, réessayez dans quelques minutes.",
+            tr!("Connexion à Minecraft refusée", "Minecraft sign-in refused"),
+            tr!(
+                "Minecraft refuse ce compte pour le moment. Si vous venez d'acheter le jeu, réessayez dans quelques minutes.",
+                "Minecraft is refusing this account for now. If you just bought the game, try again in a few minutes."
+            ),
         );
     }
     let detail = body
@@ -180,8 +193,11 @@ fn explain(step: Step, status: u16, body: &Value) -> AppError {
         .unwrap_or("");
     AppError::new(
         "auth-invalid",
-        format!("{} refusée", step_title(step)),
-        format!("Votre session a expiré ou a été révoquée. Reconnectez-vous à votre compte. (HTTP {status}) {detail}"),
+        tr!("{} refusée", "{} refused", step_title(step)),
+        tr!(
+            "Votre session a expiré ou a été révoquée. Reconnectez-vous à votre compte. (HTTP {status}) {detail}",
+            "Your session expired or was revoked. Sign in to your account again. (HTTP {status}) {detail}"
+        ),
     )
 }
 
@@ -274,8 +290,11 @@ async fn profile(client: &reqwest::Client, mc_token: &str, on_step: StepFn<'_>) 
     if id.is_empty() || name.is_empty() {
         return Err(AuthFailure::Invalid(AppError::new(
             "auth-no-game",
-            "Profil Minecraft introuvable",
-            "Ce compte n'a pas encore de profil Minecraft Java. Créez-le sur minecraft.net puis réessayez.",
+            tr!("Profil Minecraft introuvable", "Minecraft profile not found"),
+            tr!(
+                "Ce compte n'a pas encore de profil Minecraft Java. Créez-le sur minecraft.net puis réessayez.",
+                "This account doesn't have a Minecraft Java profile yet. Create it on minecraft.net, then try again."
+            ),
         )));
     }
     Ok((id, name))
@@ -338,8 +357,8 @@ pub async fn validate(client: &reqwest::Client, account: &Account, on_step: Step
     if uuid != acc.uuid {
         return Err(AuthFailure::Invalid(AppError::new(
             "auth-invalid",
-            "Compte différent",
-            "La session Microsoft ne correspond plus à ce compte. Reconnectez-vous.",
+            tr!("Compte différent", "Different account"),
+            tr!("La session Microsoft ne correspond plus à ce compte. Reconnectez-vous.", "The Microsoft session no longer matches this account. Sign in again."),
         )));
     }
     acc.name = name;

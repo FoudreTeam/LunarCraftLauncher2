@@ -95,7 +95,7 @@ async fn json_cached(client: &reqwest::Client, url: &str, path: &Path, sha1: Opt
                         let _ = std::fs::write(path, &bytes);
                         return Ok(v);
                     }
-                    last = "réponse invalide".into();
+                    last = tr!("réponse invalide", "invalid response");
                 }
                 Err(e) => last = e.to_string(),
             },
@@ -111,7 +111,7 @@ async fn json_cached(client: &reqwest::Client, url: &str, path: &Path, sha1: Opt
             return Ok(v);
         }
     }
-    Err(AppError::network("Impossible de joindre les serveurs de Minecraft", last))
+    Err(AppError::network(tr!("Impossible de joindre les serveurs de Minecraft", "Couldn't reach the Minecraft servers"), last))
 }
 
 pub async fn resolve(client: &reqwest::Client, gp: &GamePaths, version: &str) -> AppResult<Vanilla> {
@@ -120,7 +120,7 @@ pub async fn resolve(client: &reqwest::Client, gp: &GamePaths, version: &str) ->
         .get("versions")
         .and_then(Value::as_array)
         .and_then(|v| v.iter().find(|e| e.get("id").and_then(Value::as_str) == Some(version)))
-        .ok_or_else(|| AppError::other("Version inconnue", format!("Minecraft {version} est introuvable chez Mojang.")))?;
+        .ok_or_else(|| AppError::other(tr!("Version inconnue", "Unknown version"), tr!("Minecraft {version} est introuvable chez Mojang.", "Minecraft {version} can't be found at Mojang.")))?;
     let url = entry.get("url").and_then(Value::as_str).unwrap_or_default();
     let sha1 = entry.get("sha1").and_then(Value::as_str);
     let json = json_cached(client, url, &gp.versions.join(version).join(format!("{version}.json")), sha1).await?;
@@ -231,11 +231,11 @@ fn str_of(v: &Value, key: &str) -> String {
 /// Extrait les bibliothèques natives dans `dir` (vidé au préalable).
 pub fn extract_natives(natives: &[(PathBuf, Vec<String>)], dir: &Path) -> AppResult<()> {
     let _ = std::fs::remove_dir_all(dir);
-    std::fs::create_dir_all(dir).map_err(|e| AppError::io("Préparation des bibliothèques natives", e))?;
+    std::fs::create_dir_all(dir).map_err(|e| AppError::io(tr!("Préparation des bibliothèques natives", "Preparing native libraries"), e))?;
     for (archive, exclude) in natives {
-        let file = std::fs::File::open(archive).map_err(|e| AppError::io("Lecture d'une bibliothèque native", e))?;
+        let file = std::fs::File::open(archive).map_err(|e| AppError::io(tr!("Lecture d'une bibliothèque native", "Reading a native library"), e))?;
         let mut zip = zip::ZipArchive::new(file)
-            .map_err(|e| AppError::other("Bibliothèque native abîmée", format!("{}: {e}", archive.display())))?;
+            .map_err(|e| AppError::other(tr!("Bibliothèque native abîmée", "Damaged native library"), format!("{}: {e}", archive.display())))?;
         for i in 0..zip.len() {
             let mut entry = match zip.by_index(i) {
                 Ok(e) => e,
@@ -253,8 +253,8 @@ pub fn extract_natives(natives: &[(PathBuf, Vec<String>)], dir: &Path) -> AppRes
                 continue;
             }
             let Some(out_path) = paths::safe_join(dir, &file_name) else { continue };
-            let mut out = std::fs::File::create(&out_path).map_err(|e| AppError::io("Extraction des natives", e))?;
-            std::io::copy(&mut entry, &mut out).map_err(|e| AppError::io("Extraction des natives", e))?;
+            let mut out = std::fs::File::create(&out_path).map_err(|e| AppError::io(tr!("Extraction des natives", "Extracting natives"), e))?;
+            std::io::copy(&mut entry, &mut out).map_err(|e| AppError::io(tr!("Extraction des natives", "Extracting natives"), e))?;
         }
     }
     Ok(())

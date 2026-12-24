@@ -418,7 +418,7 @@ async fn download_one(
             }
         }
     }
-    Err(AppError::network(&format!("Le téléchargement de « {} » a échoué", file_label(item)), last))
+    Err(AppError::network(tr!("Le téléchargement de « {} » a échoué", "Downloading “{}” failed", file_label(item)), last))
 }
 
 enum Failure {
@@ -436,10 +436,10 @@ async fn attempt_download(
     counted: &mut u64,
     cancel: &CancellationToken,
 ) -> Result<(), Failure> {
-    let dir = item.path.parent().ok_or_else(|| Failure::Fatal(AppError::other("Chemin invalide", "")))?;
+    let dir = item.path.parent().ok_or_else(|| Failure::Fatal(AppError::other(tr!("Chemin invalide", "Invalid path"), "")))?;
     tokio::fs::create_dir_all(dir)
         .await
-        .map_err(|e| Failure::Fatal(AppError::io("Création d'un dossier impossible", e)))?;
+        .map_err(|e| Failure::Fatal(AppError::io(tr!("Création d'un dossier impossible", "Couldn't create a folder"), e)))?;
 
     let req = client.get(&item.url).timeout(Duration::from_secs(60 * 30));
     let res = tokio::select! {
@@ -447,7 +447,7 @@ async fn attempt_download(
         r = tokio::time::timeout(Duration::from_secs(25), req.send()) => r,
     };
     let res = match res {
-        Err(_) => return Err(Failure::Retry("pas de réponse du serveur".into())),
+        Err(_) => return Err(Failure::Retry(tr!("pas de réponse du serveur", "no response from the server"))),
         Ok(Err(e)) => return Err(Failure::Retry(e.to_string())),
         Ok(Ok(r)) => r,
     };
@@ -455,9 +455,10 @@ async fn attempt_download(
     if status == reqwest::StatusCode::NOT_FOUND || status == reqwest::StatusCode::FORBIDDEN {
         return Err(Failure::Fatal(AppError::new(
             "missing-file",
-            "Fichier introuvable",
-            format!(
+            tr!("Fichier introuvable", "File not found"),
+            tr!(
                 "Le fichier « {} » n'est pas disponible sur le serveur de téléchargement (erreur {}). Prévenez l'équipe LunarCraft.",
+                "The file “{}” isn't available on the download server (error {}). Let the LunarCraft team know.",
                 file_label(item),
                 status.as_u16()
             ),
@@ -482,7 +483,7 @@ async fn attempt_download(
     };
     let mut file = tokio::fs::File::create(&part)
         .await
-        .map_err(|e| Failure::Fatal(AppError::io("Écriture impossible", e)))?;
+        .map_err(|e| Failure::Fatal(AppError::io(tr!("Écriture impossible", "Couldn't write a file"), e)))?;
     let mut hasher = item.hash.as_ref().map(|h| Hasher::new(h.algo()));
     let mut written = 0u64;
     let mut body = res.bytes_stream();
@@ -494,7 +495,7 @@ async fn attempt_download(
                 n = tokio::time::timeout(Duration::from_secs(30), body.next()) => n,
             };
             let chunk = match next {
-                Err(_) => return Err(Failure::Retry("connexion bloquée (aucune donnée reçue depuis 30 s)".into())),
+                Err(_) => return Err(Failure::Retry(tr!("connexion bloquée (aucune donnée reçue depuis 30 s)", "connection stalled (no data received for 30 s)"))),
                 Ok(None) => break,
                 Ok(Some(Err(e))) => return Err(Failure::Retry(e.to_string())),
                 Ok(Some(Ok(c))) => c,
@@ -504,13 +505,13 @@ async fn attempt_download(
             }
             file.write_all(&chunk)
                 .await
-                .map_err(|e| Failure::Fatal(AppError::io("Écriture impossible", e)))?;
+                .map_err(|e| Failure::Fatal(AppError::io(tr!("Écriture impossible", "Couldn't write a file"), e)))?;
             written += chunk.len() as u64;
             *counted += chunk.len() as u64;
             done_bytes.fetch_add(chunk.len() as u64, Ordering::Relaxed);
         }
-        file.flush().await.map_err(|e| Failure::Fatal(AppError::io("Écriture impossible", e)))?;
-        file.sync_all().await.map_err(|e| Failure::Fatal(AppError::io("Écriture impossible", e)))?;
+        file.flush().await.map_err(|e| Failure::Fatal(AppError::io(tr!("Écriture impossible", "Couldn't write a file"), e)))?;
+        file.sync_all().await.map_err(|e| Failure::Fatal(AppError::io(tr!("Écriture impossible", "Couldn't write a file"), e)))?;
         Ok(())
     }
     .await;
@@ -523,17 +524,17 @@ async fn attempt_download(
     if let Some(size) = item.size {
         if written != size {
             let _ = tokio::fs::remove_file(&part).await;
-            return Err(Failure::Retry(format!("taille reçue {written} au lieu de {size}")));
+            return Err(Failure::Retry(tr!("taille reçue {written} au lieu de {size}", "received {written} bytes instead of {size}")));
         }
     }
     let actual = hasher.map(Hasher::finish);
     if let (Some(expected), Some(actual)) = (&item.hash, &actual) {
         if !actual.eq_ignore_ascii_case(expected.value()) {
             let _ = tokio::fs::remove_file(&part).await;
-            return Err(Failure::Retry("fichier reçu abîmé (empreinte différente)".into()));
+            return Err(Failure::Retry(tr!("fichier reçu abîmé (empreinte différente)", "received file is damaged (checksum mismatch)")));
         }
     }
-    replace_file(&part, &item.path).await.map_err(|e| Failure::Fatal(AppError::io("Remplacement d'un fichier impossible", e)))?;
+    replace_file(&part, &item.path).await.map_err(|e| Failure::Fatal(AppError::io(tr!("Remplacement d'un fichier impossible", "Couldn't replace a file"), e)))?;
     if let (Some(h), Some(actual)) = (&item.hash, actual) {
         if let Ok(meta) = std::fs::metadata(&item.path) {
             index.remember(&item.path, &meta, h.algo(), &actual);

@@ -182,8 +182,8 @@ pub fn resolve_server(server: &Server, gp: &GamePaths, optional: &HashMap<String
 
         let bad = || {
             AppError::other(
-                "Distribution invalide",
-                format!("Le module « {} » ({}) a un emplacement invalide.", m.name, m.id),
+                tr!("Distribution invalide", "Invalid distribution"),
+                tr!("Le module « {} » ({}) a un emplacement invalide.", "The module “{}” ({}) has an invalid location.", m.name, m.id),
             )
         };
 
@@ -311,7 +311,7 @@ pub async fn fetch(client: &reqwest::Client) -> AppResult<(Distribution, bool)> 
             tracing::warn!("Distribution hors ligne : copie locale utilisée");
             Ok((d, true))
         }
-        None => Err(AppError::network("Impossible de récupérer la liste des fichiers du serveur", last_err)),
+        None => Err(AppError::network(tr!("Impossible de récupérer la liste des fichiers du serveur", "Couldn't fetch the server's file list"), last_err)),
     }
 }
 
@@ -327,9 +327,9 @@ async fn fetch_one(client: &reqwest::Client, url: &str) -> Result<(Distribution,
         return Err(format!("HTTP {}", res.status()));
     }
     let raw = res.text().await.map_err(|e| e.to_string())?;
-    let distro: Distribution = serde_json::from_str(&raw).map_err(|e| format!("JSON invalide : {e}"))?;
+    let distro: Distribution = serde_json::from_str(&raw).map_err(|e| tr!("JSON invalide : {e}", "invalid JSON: {e}"))?;
     if distro.servers.is_empty() {
-        return Err("aucun serveur".into());
+        return Err(tr!("aucun serveur", "no server"));
     }
     Ok((distro, raw))
 }

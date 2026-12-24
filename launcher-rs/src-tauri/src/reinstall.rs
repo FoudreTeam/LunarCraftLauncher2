@@ -25,14 +25,14 @@ fn is_same_or_inside(child: &Path, parent: &Path) -> bool {
 
 pub fn plan(data_dir: &Path, launcher_dir: &Path) -> AppResult<Plan> {
     if !data_dir.is_absolute() || data_dir.as_os_str().is_empty() {
-        return Err(AppError::other("Réinstallation impossible", format!("Dossier de données invalide : {}", data_dir.display())));
+        return Err(AppError::other(tr!("Réinstallation impossible", "Reinstall impossible"), tr!("Dossier de données invalide : {}", "Invalid data folder: {}", data_dir.display())));
     }
     let home = dirs::home_dir().unwrap_or_default();
     let is_root = data_dir.parent().is_none();
     if is_root || is_same_or_inside(&home, data_dir) || is_same_or_inside(launcher_dir, data_dir) {
         return Err(AppError::other(
-            "Réinstallation impossible",
-            format!("Le dossier {} ne peut pas être supprimé sans risque.", data_dir.display()),
+            tr!("Réinstallation impossible", "Reinstall impossible"),
+            tr!("Le dossier {} ne peut pas être supprimé sans risque.", "The folder {} can't be deleted safely.", data_dir.display()),
         ));
     }
     let whole_folder = data_dir

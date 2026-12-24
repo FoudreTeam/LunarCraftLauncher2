@@ -92,19 +92,19 @@ pub async fn ensure(
         .timeout(std::time::Duration::from_secs(20))
         .send()
         .await
-        .map_err(|e| AppError::network("Impossible de trouver Java", e))?
+        .map_err(|e| AppError::network(tr!("Impossible de trouver Java", "Couldn't find Java"), e))?
         .json()
         .await
-        .map_err(|e| AppError::network("Réponse invalide du service Java (Adoptium)", e))?;
+        .map_err(|e| AppError::network(tr!("Réponse invalide du service Java (Adoptium)", "Invalid response from the Java service (Adoptium)"), e))?;
     let pkg = info
         .as_array()
         .and_then(|a| a.first())
         .and_then(|e| e.pointer("/binary/package"))
-        .ok_or_else(|| AppError::other("Java introuvable", format!("Aucun Java {major} disponible pour cet ordinateur.")))?;
+        .ok_or_else(|| AppError::other(tr!("Java introuvable", "Java not found"), tr!("Aucun Java {major} disponible pour cet ordinateur.", "No Java {major} available for this computer.")))?;
     let link = pkg.get("link").and_then(Value::as_str).unwrap_or_default().to_string();
     let name = pkg.get("name").and_then(Value::as_str).unwrap_or("java.archive").to_string();
     if !name.ends_with(ext) || link.is_empty() {
-        return Err(AppError::other("Java introuvable", "Archive Java inattendue."));
+        return Err(AppError::other(tr!("Java introuvable", "Java not found"), tr!("Archive Java inattendue.", "Unexpected Java archive.")));
     }
     let archive = gp.runtime.join(&name);
     let item = DlItem {
@@ -123,14 +123,14 @@ pub async fn ensure(
     let staging2 = staging.clone();
     tokio::task::spawn_blocking(move || extract(&archive2, &staging2))
         .await
-        .map_err(|e| AppError::other("Installation de Java", e.to_string()))??;
+        .map_err(|e| AppError::other(tr!("Installation de Java", "Installing Java"), e.to_string()))??;
 
     let _ = std::fs::remove_dir_all(&dir);
-    std::fs::rename(&staging, &dir).map_err(|e| AppError::io("Installation de Java", e))?;
+    std::fs::rename(&staging, &dir).map_err(|e| AppError::io(tr!("Installation de Java", "Installing Java"), e))?;
     let _ = std::fs::remove_file(&archive);
 
     let java = find_binary(&dir)
-        .ok_or_else(|| AppError::other("Installation de Java", "Java a été téléchargé mais son exécutable est introuvable."))?;
+        .ok_or_else(|| AppError::other(tr!("Installation de Java", "Installing Java"), tr!("Java a été téléchargé mais son exécutable est introuvable.", "Java was downloaded but its executable can't be found.")))?;
     let release = java
         .ancestors()
         .nth(2)
@@ -166,16 +166,16 @@ fn find_binary(dir: &Path) -> Option<PathBuf> {
 
 fn extract(archive: &Path, to: &Path) -> AppResult<()> {
     let _ = std::fs::remove_dir_all(to);
-    std::fs::create_dir_all(to).map_err(|e| AppError::io("Installation de Java", e))?;
-    let file = std::fs::File::open(archive).map_err(|e| AppError::io("Installation de Java", e))?;
+    std::fs::create_dir_all(to).map_err(|e| AppError::io(tr!("Installation de Java", "Installing Java"), e))?;
+    let file = std::fs::File::open(archive).map_err(|e| AppError::io(tr!("Installation de Java", "Installing Java"), e))?;
     let name = archive.to_string_lossy().to_lowercase();
     if name.ends_with(".zip") {
-        let mut zip = zip::ZipArchive::new(file).map_err(|e| AppError::other("Archive Java abîmée", e.to_string()))?;
-        zip.extract(to).map_err(|e| AppError::other("Installation de Java", e.to_string()))?;
+        let mut zip = zip::ZipArchive::new(file).map_err(|e| AppError::other(tr!("Archive Java abîmée", "Damaged Java archive"), e.to_string()))?;
+        zip.extract(to).map_err(|e| AppError::other(tr!("Installation de Java", "Installing Java"), e.to_string()))?;
     } else {
         let gz = flate2::read::GzDecoder::new(file);
         let mut tar = tar::Archive::new(gz);
-        tar.unpack(to).map_err(|e| AppError::io("Installation de Java", e))?;
+        tar.unpack(to).map_err(|e| AppError::io(tr!("Installation de Java", "Installing Java"), e))?;
     }
     Ok(())
 }

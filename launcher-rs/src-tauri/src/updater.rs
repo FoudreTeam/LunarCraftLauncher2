@@ -127,14 +127,14 @@ pub async fn check(client: &reqwest::Client, allow_prerelease: bool) -> AppResul
             let url = format!("https://github.com/{REPO}/releases/download/{tag}/{}", yml_name());
             let yml = fetch_yml(client, &url)
                 .await
-                .map_err(|e| AppError::network("Impossible de vérifier les mises à jour", e))?;
+                .map_err(|e| AppError::network(tr!("Impossible de vérifier les mises à jour", "Couldn't check for updates"), e))?;
             (yml, tag, notes, date)
         }
         None => {
             let url = format!("https://github.com/{REPO}/releases/latest/download/{}", yml_name());
             let yml = fetch_yml(client, &url)
                 .await
-                .map_err(|e| AppError::network("Impossible de vérifier les mises à jour", e))?;
+                .map_err(|e| AppError::network(tr!("Impossible de vérifier les mises à jour", "Couldn't check for updates"), e))?;
             let tag = yml.version.clone();
             (yml, tag, String::new(), String::new())
         }
@@ -160,11 +160,11 @@ pub async fn check(client: &reqwest::Client, allow_prerelease: bool) -> AppResul
 /// Télécharge l'installeur et vérifie son empreinte SHA-512.
 pub async fn download(client: &reqwest::Client, info: &UpdateInfo, on_progress: impl Fn(u64, u64)) -> AppResult<PathBuf> {
     if info.file.contains('/') || info.file.contains('\\') || info.file.contains("..") {
-        return Err(AppError::other("Mise à jour invalide", "Nom d'installeur inattendu."));
+        return Err(AppError::other(tr!("Mise à jour invalide", "Invalid update"), tr!("Nom d'installeur inattendu.", "Unexpected installer name.")));
     }
     let url = format!("https://github.com/{REPO}/releases/download/{}/{}", info.tag, urlencoding::encode(&info.file));
     let dir = std::env::temp_dir().join("lunarcraft-launcher-update");
-    tokio::fs::create_dir_all(&dir).await.map_err(|e| AppError::io("Mise à jour", e))?;
+    tokio::fs::create_dir_all(&dir).await.map_err(|e| AppError::io(tr!("Mise à jour", "Update"), e))?;
     let path = dir.join(&info.file);
 
     let res = client
@@ -172,30 +172,30 @@ pub async fn download(client: &reqwest::Client, info: &UpdateInfo, on_progress: 
         .timeout(Duration::from_secs(60 * 20))
         .send()
         .await
-        .map_err(|e| AppError::network("Téléchargement de la mise à jour impossible", e))?;
+        .map_err(|e| AppError::network(tr!("Téléchargement de la mise à jour impossible", "Couldn't download the update"), e))?;
     if !res.status().is_success() {
-        return Err(AppError::network("Téléchargement de la mise à jour impossible", format!("HTTP {}", res.status())));
+        return Err(AppError::network(tr!("Téléchargement de la mise à jour impossible", "Couldn't download the update"), format!("HTTP {}", res.status())));
     }
     let total = res.content_length().unwrap_or(info.size);
-    let mut file = tokio::fs::File::create(&path).await.map_err(|e| AppError::io("Mise à jour", e))?;
+    let mut file = tokio::fs::File::create(&path).await.map_err(|e| AppError::io(tr!("Mise à jour", "Update"), e))?;
     let mut hasher = sha2::Sha512::new();
     let mut done = 0u64;
     let mut body = res.bytes_stream();
     while let Some(chunk) = body.next().await {
-        let chunk = chunk.map_err(|e| AppError::network("Téléchargement de la mise à jour interrompu", e))?;
+        let chunk = chunk.map_err(|e| AppError::network(tr!("Téléchargement de la mise à jour interrompu", "Update download interrupted"), e))?;
         hasher.update(&chunk);
-        file.write_all(&chunk).await.map_err(|e| AppError::io("Mise à jour", e))?;
+        file.write_all(&chunk).await.map_err(|e| AppError::io(tr!("Mise à jour", "Update"), e))?;
         done += chunk.len() as u64;
         on_progress(done, total);
     }
-    file.flush().await.map_err(|e| AppError::io("Mise à jour", e))?;
+    file.flush().await.map_err(|e| AppError::io(tr!("Mise à jour", "Update"), e))?;
     drop(file);
     let actual = base64::engine::general_purpose::STANDARD.encode(hasher.finalize());
     if actual != info.sha512 {
         let _ = tokio::fs::remove_file(&path).await;
         return Err(AppError::other(
-            "Mise à jour abîmée",
-            "Le fichier de mise à jour téléchargé est abîmé. Réessayez dans un instant.",
+            tr!("Mise à jour abîmée", "Damaged update"),
+            tr!("Le fichier de mise à jour téléchargé est abîmé. Réessayez dans un instant.", "The downloaded update file is damaged. Try again in a moment."),
         ));
     }
     Ok(path)
@@ -209,20 +209,20 @@ pub fn install(installer: &std::path::Path) -> AppResult<()> {
         std::process::Command::new(installer)
             .args(["/P", "/R"])
             .spawn()
-            .map_err(|e| AppError::io("Lancement de l'installeur", e))?;
+            .map_err(|e| AppError::io(tr!("Lancement de l'installeur", "Starting the installer"), e))?;
         Ok(())
     }
     #[cfg(target_os = "linux")]
     {
         use std::os::unix::fs::PermissionsExt;
         let current = std::env::var_os("APPIMAGE").map(PathBuf::from).ok_or_else(|| {
-            AppError::other("Mise à jour", "Mise à jour automatique disponible uniquement pour la version AppImage.")
+            AppError::other(tr!("Mise à jour", "Update"), tr!("Mise à jour automatique disponible uniquement pour la version AppImage.", "Automatic updates are only available for the AppImage version."))
         })?;
         let tmp = current.with_extension("new");
-        std::fs::copy(installer, &tmp).map_err(|e| AppError::io("Mise à jour", e))?;
-        std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o755)).map_err(|e| AppError::io("Mise à jour", e))?;
-        std::fs::rename(&tmp, &current).map_err(|e| AppError::io("Mise à jour", e))?;
-        std::process::Command::new(&current).spawn().map_err(|e| AppError::io("Relance du launcher", e))?;
+        std::fs::copy(installer, &tmp).map_err(|e| AppError::io(tr!("Mise à jour", "Update"), e))?;
+        std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o755)).map_err(|e| AppError::io(tr!("Mise à jour", "Update"), e))?;
+        std::fs::rename(&tmp, &current).map_err(|e| AppError::io(tr!("Mise à jour", "Update"), e))?;
+        std::process::Command::new(&current).spawn().map_err(|e| AppError::io(tr!("Relance du launcher", "Restarting the launcher"), e))?;
         Ok(())
     }
     #[cfg(target_os = "macos")]
@@ -230,7 +230,7 @@ pub fn install(installer: &std::path::Path) -> AppResult<()> {
         std::process::Command::new("open")
             .arg(installer)
             .spawn()
-            .map_err(|e| AppError::io("Ouverture de la mise à jour", e))?;
+            .map_err(|e| AppError::io(tr!("Ouverture de la mise à jour", "Opening the update"), e))?;
         Ok(())
     }
 }

@@ -80,9 +80,10 @@ pub fn clean_mods_dir(mods_dir: &Path, expected: &HashSet<String>) -> AppResult<
     if !failed.is_empty() {
         return Err(AppError::new(
             "mods-locked",
-            "Dossier mods bloqué",
-            format!(
+            tr!("Dossier mods bloqué", "Mods folder locked"),
+            tr!(
                 "Ces fichiers n'ont pas pu être retirés du dossier mods : {}. Fermez Minecraft (ou tout programme qui les utilise) puis réessayez.",
+                "These files couldn't be removed from the mods folder: {}. Close Minecraft (or any program using them), then try again.",
                 failed.join(", ")
             ),
         ));

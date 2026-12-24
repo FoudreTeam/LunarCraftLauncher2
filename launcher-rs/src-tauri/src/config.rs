@@ -52,11 +52,25 @@ pub struct LauncherSettings {
     pub allow_prerelease: bool,
     /// Animations réduites (machines modestes ou préférence personnelle).
     pub reduced_motion: bool,
+    /// Langue de l'interface : « system » (langue du système), « fr » ou « en ».
+    pub language: String,
+    /// Taille de l'interface (zoom du launcher), de 1.0 à 2.0. S'ajoute à la taille du texte de Windows.
+    pub ui_scale: f64,
+    /// Interface plus lisible : fonds opaques, contrastes renforcés, pas d'effet de verre.
+    pub high_contrast: bool,
 }
 
 impl Default for LauncherSettings {
     fn default() -> Self {
-        Self { data_directory: None, hide_while_playing: true, allow_prerelease: false, reduced_motion: false }
+        Self {
+            data_directory: None,
+            hide_while_playing: true,
+            allow_prerelease: false,
+            reduced_motion: false,
+            language: "system".into(),
+            ui_scale: 1.0,
+            high_contrast: false,
+        }
     }
 }
 
@@ -153,6 +167,12 @@ impl Config {
         if self.settings.launcher.data_directory.as_deref().map(str::trim).unwrap_or("").is_empty() {
             self.settings.launcher.data_directory = None;
         }
+        let lang = &mut self.settings.launcher.language;
+        if !matches!(lang.as_str(), "system" | "fr" | "en") {
+            *lang = "system".into();
+        }
+        let scale = &mut self.settings.launcher.ui_scale;
+        *scale = if scale.is_finite() { scale.clamp(1.0, 2.0) } else { 1.0 };
         if let Some(sel) = &self.selected_account {
             if !self.accounts.iter().any(|a| &a.uuid == sel) {
                 self.selected_account = None;

@@ -55,24 +55,28 @@ pub async fn run(app: AppHandle, cancel: CancellationToken) -> AppResult<()> {
     let client = state.http.clone();
 
     // 1. Compte.
-    emit(&app, "account", "Vérification du compte", "", 1.0, None);
+    emit(&app, "account", &tr!("Vérification du compte", "Checking your account"), "", 1.0, None);
     let account = ensure_account(&app, &state).await?;
     if state.games.lock().contains_key(&account.uuid) {
         return Err(AppError::new(
             "game-running",
-            "Déjà en jeu",
-            format!("{} est déjà en jeu. Choisissez un autre compte pour lancer une deuxième partie.", account.name),
+            tr!("Déjà en jeu", "Already playing"),
+            tr!(
+                "{} est déjà en jeu. Choisissez un autre compte pour lancer une deuxième partie.",
+                "{} is already playing. Pick another account to start a second game.",
+                account.name
+            ),
         ));
     }
     check(&cancel)?;
 
     // 2. Distribution.
-    emit(&app, "distro", "Récupération des informations du serveur", "", 4.0, None);
+    emit(&app, "distro", &tr!("Récupération des informations du serveur", "Fetching the server information"), "", 4.0, None);
     let distro = state.distribution(true).await?;
     let server = distro
         .main_server()
         .cloned()
-        .ok_or_else(|| AppError::other("Distribution invalide", "Aucun serveur n'est défini."))?;
+        .ok_or_else(|| AppError::other(tr!("Distribution invalide", "Invalid distribution"), tr!("Aucun serveur n'est défini.", "No server is defined.")))?;
     check(&cancel)?;
 
     let (settings, optional, gp) = {
@@ -82,7 +86,7 @@ pub async fn run(app: AppHandle, cancel: CancellationToken) -> AppResult<()> {
     create_dir_retry(&gp.instance(&server.id)).await?;
 
     // 3. Fichiers de Minecraft et du serveur.
-    emit(&app, "verify", "Préparation de Minecraft", &format!("Minecraft {}", server.minecraft_version), 6.0, None);
+    emit(&app, "verify", &tr!("Préparation de Minecraft", "Getting Minecraft ready"), &format!("Minecraft {}", server.minecraft_version), 6.0, None);
     let vanilla = mojang::resolve(&client, &gp, &server.minecraft_version).await?;
     let server_files = distro::resolve_server(&server, &gp, &optional)?;
     check(&cancel)?;
@@ -94,19 +98,20 @@ pub async fn run(app: AppHandle, cancel: CancellationToken) -> AppResult<()> {
         Some(p) => {
             return Err(AppError::new(
                 "java-missing",
-                "Java introuvable",
-                format!(
+                tr!("Java introuvable", "Java not found"),
+                tr!(
                     "Le Java choisi dans les réglages n'existe plus :\n{}\n\nRemettez « Java fourni par le launcher » dans Réglages > Java.",
+                    "The Java chosen in the settings no longer exists:\n{}\n\nSwitch back to “Java provided by the launcher” in Settings > Java.",
                     p.display()
                 ),
             ))
         }
         None => {
-            emit(&app, "java", &format!("Préparation de Java {major}"), "", 8.0, None);
+            emit(&app, "java", &tr!("Préparation de Java {major}", "Getting Java {major} ready"), "", 8.0, None);
             let app2 = app.clone();
             let progress: download::ProgressFn = Arc::new(move |p: DlProgress| {
                 let f = if p.total_bytes > 0 { p.done_bytes as f64 / p.total_bytes as f64 } else { 0.0 };
-                emit(&app2, "java", &format!("Téléchargement de Java {major}"), "", 8.0 + 7.0 * f, Some(p));
+                emit(&app2, "java", &tr!("Téléchargement de Java {major}", "Downloading Java {major}"), "", 8.0 + 7.0 * f, Some(p));
             });
             java::ensure(&client, &gp, major, state.index.clone(), &cancel, progress).await?
         }
@@ -117,11 +122,11 @@ pub async fn run(app: AppHandle, cancel: CancellationToken) -> AppResult<()> {
     let mut all = vanilla.downloads.clone();
     all.extend(server_files.downloads.iter().cloned());
     let total = all.len();
-    emit(&app, "verify", "Vérification des fichiers", &format!("0 / {total}"), 15.0, None);
+    emit(&app, "verify", &tr!("Vérification des fichiers", "Checking files"), &format!("0 / {total}"), 15.0, None);
     let app2 = app.clone();
     let todo = download::verify(all, state.index.clone(), false, &cancel, move |done, total| {
         let f = done as f64 / total.max(1) as f64;
-        emit(&app2, "verify", "Vérification des fichiers", &format!("{done} / {total}"), 15.0 + 15.0 * f, None);
+        emit(&app2, "verify", &tr!("Vérification des fichiers", "Checking files"), &format!("{done} / {total}"), 15.0 + 15.0 * f, None);
     })
     .await?;
     let todo = mods::reuse_legacy(&server_files, todo, &state.index);
@@ -134,14 +139,14 @@ pub async fn run(app: AppHandle, cancel: CancellationToken) -> AppResult<()> {
         let app2 = app.clone();
         let progress: download::ProgressFn = Arc::new(move |p: DlProgress| {
             let f = if p.total_bytes > 0 { p.done_bytes as f64 / p.total_bytes as f64 } else { 0.0 };
-            emit(&app2, "download", "Téléchargement des fichiers", "", 30.0 + 62.0 * f.min(1.0), Some(p));
+            emit(&app2, "download", &tr!("Téléchargement des fichiers", "Downloading files"), "", 30.0 + 62.0 * f.min(1.0), Some(p));
         });
         download::download_all(&client, todo, state.index.clone(), &cancel, progress).await?;
     }
     check(&cancel)?;
 
     // 7. Dossier mods : uniquement les mods de la distribution.
-    emit(&app, "mods", "Synchronisation des mods", "", 93.0, None);
+    emit(&app, "mods", &tr!("Synchronisation des mods", "Syncing mods"), "", 93.0, None);
     let mods_dir = gp.instance(&server.id).join("mods");
     let removed = mods::clean_mods_dir(&mods_dir, &server_files.expected_mods)?;
     if !removed.is_empty() {
@@ -151,13 +156,19 @@ pub async fn run(app: AppHandle, cancel: CancellationToken) -> AppResult<()> {
     check(&cancel)?;
 
     // 8. Lancement.
-    emit(&app, "start", "Démarrage de Minecraft", "", 97.0, None);
+    emit(&app, "start", &tr!("Démarrage de Minecraft", "Starting Minecraft"), "", 97.0, None);
     let forge_json: Option<Value> = match &server_files.forge_manifest {
         Some(p) => Some(
             std::fs::read(p)
                 .ok()
                 .and_then(|b| serde_json::from_slice(&b).ok())
-                .ok_or_else(|| AppError::other("Forge abîmé", "Le fichier de version de Forge est illisible. Faites une réinstallation propre."))?,
+                .ok_or_else(|| AppError::other(
+                    tr!("Forge abîmé", "Forge is damaged"),
+                    tr!(
+                        "Le fichier de version de Forge est illisible. Faites une réinstallation propre.",
+                        "The Forge version file can't be read. Do a clean reinstall."
+                    ),
+                ))?,
         ),
         None => None,
     };
@@ -201,7 +212,7 @@ async fn create_dir_retry(dir: &Path) -> AppResult<()> {
         }
         tokio::time::sleep(Duration::from_millis(200 * (i + 1))).await;
     }
-    Err(AppError::io("Création du dossier du jeu", last.unwrap()))
+    Err(AppError::io(tr!("Création du dossier du jeu", "Creating the game folder"), last.unwrap()))
 }
 
 /// Vérifie le compte sélectionné et renouvelle ses jetons si besoin.
@@ -211,7 +222,7 @@ pub async fn ensure_account(app: &AppHandle, state: &AppState) -> AppResult<Acco
         .lock()
         .selected_account()
         .cloned()
-        .ok_or_else(|| AppError::new("auth-none", "Aucun compte", "Connectez-vous à votre compte Microsoft pour jouer."))?;
+        .ok_or_else(|| AppError::new("auth-none", tr!("Aucun compte", "No account"), tr!("Connectez-vous à votre compte Microsoft pour jouer.", "Sign in to your Microsoft account to play.")))?;
     let app2 = app.clone();
     let on_step = move |e: auth::StepEvent| {
         let _ = app2.emit("auth://step", e);
@@ -477,8 +488,11 @@ async fn start_game(app: &AppHandle, java: &Path, instance: &Path, args: Vec<Str
     let mut child = cmd.spawn().map_err(|e| {
         AppError::new(
             "java-start",
-            "Impossible de démarrer Minecraft",
-            format!("Java n'a pas pu être lancé ({e}). Essayez une réinstallation propre depuis les réglages."),
+            tr!("Impossible de démarrer Minecraft", "Couldn't start Minecraft"),
+            tr!(
+                "Java n'a pas pu être lancé ({e}). Essayez une réinstallation propre depuis les réglages.",
+                "Java couldn't be started ({e}). Try a clean reinstall from the settings."
+            ),
         )
     })?;
     let started_at = SystemTime::now();

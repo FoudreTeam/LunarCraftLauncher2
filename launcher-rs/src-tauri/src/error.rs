@@ -16,29 +16,35 @@ impl AppError {
     }
 
     pub fn cancelled() -> Self {
-        Self::new("cancelled", "Lancement annulé", "Le lancement a été annulé.")
+        Self::new("cancelled", tr!("Lancement annulé", "Launch cancelled"), tr!("Le lancement a été annulé.", "The launch was cancelled."))
     }
 
-    pub fn io(context: &str, err: std::io::Error) -> Self {
+    pub fn io(context: impl AsRef<str>, err: std::io::Error) -> Self {
+        let context = context.as_ref();
         let message = match err.kind() {
-            std::io::ErrorKind::PermissionDenied => format!(
-                "{context} : accès refusé. Un fichier est peut-être utilisé par un autre programme (Minecraft, antivirus…)."
+            std::io::ErrorKind::PermissionDenied => tr!(
+                "{context} : accès refusé. Un fichier est peut-être utilisé par un autre programme (Minecraft, antivirus…).",
+                "{context}: access denied. A file may be in use by another program (Minecraft, antivirus…)."
             ),
-            std::io::ErrorKind::StorageFull => format!("{context} : le disque est plein."),
-            _ => format!("{context} : {err}"),
+            std::io::ErrorKind::StorageFull => tr!("{context} : le disque est plein.", "{context}: the disk is full."),
+            _ => tr!("{context} : {err}", "{context}: {err}"),
         };
-        Self::new("io", "Erreur de fichier", message)
+        Self::new("io", tr!("Erreur de fichier", "File error"), message)
     }
 
-    pub fn network(context: &str, err: impl std::fmt::Display) -> Self {
+    pub fn network(context: impl AsRef<str>, err: impl std::fmt::Display) -> Self {
+        let context = context.as_ref();
         Self::new(
             "network",
-            "Problème de connexion",
-            format!("{context}. Vérifiez votre connexion internet puis réessayez.\n({err})"),
+            tr!("Problème de connexion", "Connection problem"),
+            tr!(
+                "{context}. Vérifiez votre connexion internet puis réessayez.\n({err})",
+                "{context}. Check your internet connection and try again.\n({err})"
+            ),
         )
     }
 
-    pub fn other(title: &str, message: impl Into<String>) -> Self {
+    pub fn other(title: impl Into<String>, message: impl Into<String>) -> Self {
         Self::new("other", title, message)
     }
 

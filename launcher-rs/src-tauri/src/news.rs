@@ -103,8 +103,8 @@ pub async fn fetch(client: &reqwest::Client, url: &str) -> AppResult<Vec<NewsIte
         .timeout(std::time::Duration::from_secs(15))
         .send()
         .await
-        .map_err(|e| AppError::network("Impossible de charger les annonces", e))?;
-    let text = res.text().await.map_err(|e| AppError::network("Impossible de charger les annonces", e))?;
+        .map_err(|e| AppError::network(tr!("Impossible de charger les annonces", "Couldn't load the news"), e))?;
+    let text = res.text().await.map_err(|e| AppError::network(tr!("Impossible de charger les annonces", "Couldn't load the news"), e))?;
     let mut items = parse(&text);
     items.sort_by(|a, b| b.date.cmp(&a.date));
     Ok(items)

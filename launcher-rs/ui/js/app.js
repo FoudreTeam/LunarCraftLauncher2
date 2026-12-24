@@ -2,7 +2,8 @@
 
 import { invoke, listen, appWindow, pick, asError } from './api.js';
 import { startSky } from './sky.js';
-import { Moon } from './moon.js';
+import { t, setLang, lang, locale, resolveLang, applyI18n, localeName } from './i18n.js';
+import { setLens } from './lens.js';
 
 const T = window.__TAURI__;
 
@@ -15,21 +16,19 @@ const state = {
     accounts: { accounts: [], selected: null },
     server: null,
     status: null,
-    news: [],
+    news: null,
     launching: false,
+    progress: null,
     running: new Set(),
     update: null,
-    gameLog: [],
 };
 
 let sky = null;
-let moon = null;
+
+// Images de fond utilisées pour les cartes d'annonces sans illustration.
+const CARD_ART = [1, 4, 5, 0, 3, 2].map(i => `img/bg/${i}.webp`);
 
 // ---------------------------------------------------------------- Outils
-
-function esc(s) {
-    return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
 
 function el(tag, attrs = {}, ...children) {
     const e = document.createElement(tag);
@@ -57,29 +56,29 @@ function icon(name, cls = '') {
     return svg;
 }
 
+const num = (n, digits = 0) => n.toLocaleString(locale(), { maximumFractionDigits: digits });
+
 function fmtBytes(n) {
-    if (!n) return '0 Mo';
+    if (!n) return `0 ${t('unit.mb')}`;
     const mb = n / 1048576;
-    if (mb >= 1024) return `${(mb / 1024).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} Go`;
-    return `${mb.toLocaleString('fr-FR', { maximumFractionDigits: mb < 10 ? 1 : 0 })} Mo`;
+    if (mb >= 1024) return `${num(mb / 1024, 2)} ${t('unit.gb')}`;
+    return `${num(mb, mb < 10 ? 1 : 0)} ${t('unit.mb')}`;
 }
 
 function fmtDuration(s) {
     if (!isFinite(s) || s <= 0) return '';
-    if (s < 60) return `${Math.ceil(s)} s`;
+    if (s < 60) return `${Math.ceil(s)} ${t('unit.s')}`;
     const m = Math.floor(s / 60);
-    return m < 60 ? `${m} min ${Math.round(s % 60).toString().padStart(2, '0')}` : `${Math.floor(m / 60)} h ${m % 60} min`;
+    return m < 60
+        ? `${m} ${t('unit.min')} ${Math.round(s % 60).toString().padStart(2, '0')}`
+        : `${Math.floor(m / 60)} ${t('unit.h')} ${m % 60} ${t('unit.min')}`;
 }
 
-function fmtDate(iso) {
+function fmtDate(iso, short = false) {
     if (!iso) return '';
     const d = new Date(iso);
     if (isNaN(d)) return '';
-    return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
-}
-
-function avatarUrl(uuid, size = 64) {
-    return `https://mc-heads.net/avatar/${encodeURIComponent(uuid)}/${size}`;
+    return d.toLocaleDateString(locale(), short ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 function setAvatar(img, uuid, name, size) {
@@ -94,25 +93,54 @@ function setAvatar(img, uuid, name, size) {
         g.fillText((name || '?').charAt(0).toUpperCase(), 32, 35);
         img.src = c.toDataURL();
     };
-    img.src = avatarUrl(uuid, size);
+    img.src = `https://mc-heads.net/avatar/${encodeURIComponent(uuid)}/${size}`;
+}
+
+// ---------------------------------------------------------------- Langue
+
+/** Applique la langue choisie dans les réglages (ou celle du système). */
+function applyLanguage() {
+    const setting = state.settings?.launcher?.language || 'system';
+    const next = resolveLang(setting, state.info?.systemLocale);
+    const changed = next !== lang();
+    setLang(next);
+    applyI18n();
+    return changed;
+}
+
+/** Redessine tout ce qui contient du texte généré (après un changement de langue). */
+function rerenderAll() {
+    renderServer();
+    renderStatus();
+    renderAccount();
+    renderNews();
+    renderHomeCards();
+    renderMods();
+    renderUpdatePill();
+    if (state.launching && state.progress) onLaunchProgress(state.progress);
+    else refreshPlayUi();
+    if (currentView === 'settings') switchTab(settingsTab);
+    if (currentView === 'login') setLoginLead();
+    moveGlider();
 }
 
 // ---------------------------------------------------------------- Notifications et fenêtres
 
 function toast(message, kind = 'ok', ms = 3200) {
     const ic = kind === 'err' ? 'warn' : kind === 'info' ? 'info' : 'check';
-    const t = el('div', { class: `toast ${kind}` }, icon(ic), message);
-    $('toasts').appendChild(t);
-    setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 320); }, ms);
+    const n = el('div', { class: `toast lg ${kind}` }, icon(ic), message);
+    $('toasts').appendChild(n);
+    setTimeout(() => { n.classList.add('out'); setTimeout(() => n.remove(), 320); }, ms);
 }
 
 /**
- * Fenêtre modale. `actions` : [{ label, kind: 'gold'|'ghost'|'danger'|'link', onClick, left }].
+ * Fenêtre modale. `actions` : [{ label, kind: 'primary'|'ghost'|'danger'|'link', onClick, left }].
  * `onClick` peut renvoyer false pour garder la fenêtre ouverte.
  */
-function modal({ title, body = '', icon: ic = 'info', tone = 'info', actions = [{ label: 'OK', kind: 'gold' }], wide = false, extra = null, dismissable = true }) {
+function modal({ title, body = '', icon: ic = 'info', tone = 'info', actions, wide = false, extra = null, dismissable = true }) {
+    actions = actions || [{ label: t('play.ok'), kind: 'primary' }];
     const wrap = el('div', { class: 'modal-wrap' });
-    const box = el('div', { class: `modal glass${wide ? ' wide' : ''}`, role: 'dialog' });
+    const box = el('div', { class: `modal lg${wide ? ' wide' : ''}`, role: 'dialog' });
     const close = () => new Promise(res => {
         wrap.classList.add('closing');
         setTimeout(() => { wrap.remove(); res(); }, 250);
@@ -139,13 +167,14 @@ function modal({ title, body = '', icon: ic = 'info', tone = 'info', actions = [
     if (dismissable) wrap.addEventListener('mousedown', e => { if (e.target === wrap) close(); });
     document.addEventListener('keydown', onKey);
     $('modal-root').append(wrap);
-    setTimeout(() => bar.querySelector('.btn-gold')?.focus(), 60);
+    // Focus sur le bouton principal sans faire défiler : le titre reste visible en premier.
+    setTimeout(() => bar.querySelector('.btn-primary')?.focus({ preventScroll: true }), 60);
     return { close, box, body: bodyEl };
 }
 
 function showError(err, actions) {
     const e = asError(err);
-    return modal({ title: e.title, body: e.message, icon: 'warn', tone: 'danger', actions: actions || [{ label: 'Compris', kind: 'gold' }] });
+    return modal({ title: e.title, body: e.message, icon: 'warn', tone: 'danger', actions: actions || [{ label: t('play.ok'), kind: 'primary' }] });
 }
 
 // ---------------------------------------------------------------- Fenêtre
@@ -155,8 +184,8 @@ function bindWindow() {
     $('winMin').addEventListener('click', () => w.minimize());
     $('winMax').addEventListener('click', () => w.toggleMaximize());
     $('winClose').addEventListener('click', () => w.close());
-    $('titlebar').addEventListener('dblclick', e => {
-        if (e.target.closest('button')) return;
+    $('topbar').addEventListener('dblclick', e => {
+        if (e.target.closest('button, .menu')) return;
         w.toggleMaximize();
     });
     // Liens externes : toujours dans le navigateur.
@@ -167,12 +196,53 @@ function bindWindow() {
         const href = a.getAttribute('href');
         if (/^https?:\/\//i.test(href)) invoke('open_url', { url: href }).catch(showError);
     });
+    // Reflet du verre qui suit la souris.
+    let lit = null;
+    document.addEventListener('pointermove', e => {
+        const g = e.target.closest?.('.lg');
+        if (lit && lit !== g) { lit.style.removeProperty('--mx'); lit.style.removeProperty('--my'); }
+        lit = g;
+        if (!g) return;
+        const r = g.getBoundingClientRect();
+        g.style.setProperty('--mx', `${e.clientX - r.left}px`);
+        g.style.setProperty('--my', `${e.clientY - r.top}px`);
+    }, { passive: true });
     document.addEventListener('contextmenu', e => {
         if (!e.target.closest('input, textarea, .logbox, .m-body')) e.preventDefault();
     });
 }
 
-// ---------------------------------------------------------------- Vues
+// Textes agrandis (Windows > Accessibilité > Taille du texte) : la WebView agrandit tout son
+// contenu, la place disponible rétrécit d'autant. On agrandit la fenêtre du même facteur (dans
+// la limite de l'écran) ; la mise en page souple du CSS s'occupe du reste.
+async function fitWindowToTextScale() {
+    try {
+        const win = appWindow();
+        if (await win.isMaximized?.()) return;
+        const [phys, dpi] = await Promise.all([win.innerSize(), win.scaleFactor()]);
+        const curW = phys.width / dpi, curH = phys.height / dpi;
+        const zoom = curW / window.innerWidth;
+        if (!(zoom > 1.05)) return;
+        let w = 1200 * zoom, h = 730 * zoom;
+        const mon = await T.window.currentMonitor();
+        if (mon) {
+            const s = mon.scaleFactor || dpi;
+            w = Math.min(w, mon.size.width / s * 0.94);
+            h = Math.min(h, mon.size.height / s * 0.9);
+        }
+        // On agrandit seulement : une fenêtre que la personne a déjà agrandie reste telle quelle.
+        if (w <= curW + 1 && h <= curH + 1) return;
+        w = Math.max(w, curW); h = Math.max(h, curH);
+        // La taille minimale (900×580) ne doit pas rendre la fenêtre plus grande que l'écran.
+        await win.setMinSize(new T.dpi.LogicalSize(Math.round(Math.min(900, w)), Math.round(Math.min(580, h))));
+        await win.setSize(new T.dpi.LogicalSize(Math.round(w), Math.round(h)));
+        await win.center();
+    } catch (e) {
+        console.warn('fitWindowToTextScale', e);
+    }
+}
+
+// ---------------------------------------------------------------- Vues et navigation
 
 let currentView = null;
 
@@ -184,68 +254,145 @@ function showView(name) {
         if (on) { void v.offsetWidth; v.classList.add('entering'); }
     }
     currentView = name;
+    document.body.classList.toggle('no-nav', name === 'login');
+    document.body.dataset.view = name;
+    for (const b of document.querySelectorAll('.navtab')) b.classList.toggle('on', b.dataset.view === name);
+    moveGlider();
+    if (name === 'settings') $('settingsFoot').textContent = t('set.version', { v: state.info?.version ?? '' });
+}
+
+/** Pastille animée sous l'onglet actif de la barre du haut. */
+function moveGlider() {
+    const on = document.querySelector('.navtab.on');
+    const g = $('navGlider');
+    if (!on) { g.style.opacity = '0'; return; }
+    const x = `${on.offsetLeft}px`;
+    if (g.dataset.x && g.dataset.x !== x) {
+        // Effet « goutte » : la pastille s'étire pendant qu'elle glisse.
+        g.classList.remove('squish'); void g.offsetWidth; g.classList.add('squish');
+    }
+    g.dataset.x = x;
+    g.style.opacity = '1';
+    g.style.width = `${on.offsetWidth}px`;
+    g.style.transform = `translateX(${x})`;
+}
+
+function navigate(view) {
+    if (view === 'settings') return openSettings(settingsTab || 'account');
+    if (view === 'news' && !state.news) refreshNews();
+    showView(view);
 }
 
 // ---------------------------------------------------------------- Écran de chargement
 
-const SPLASH_MESSAGES = ['Réveil de la lune…', 'Lecture du ciel étoilé…', 'Contact avec le serveur…', 'Alignement des étoiles…', 'Préparation du launcher…'];
-
 function splashTitle() {
-    const t = $('splashTitle');
+    const title = $('splashTitle');
     [...'LunarCraft'].forEach((ch, i) => {
-        t.append(el('span', { style: `animation-delay:${1.75 + i * 0.06}s` }, ch));
+        title.append(el('span', { style: `animation-delay:${1.75 + i * 0.06}s` }, ch));
     });
 }
 
 function splashStatus(text) {
-    const s = $('splashStatus');
-    s.replaceChildren(el('span', {}, text));
+    $('splashStatus').replaceChildren(el('span', {}, text));
 }
 
-// Textes agrandis (Windows > Accessibilité > Taille du texte) : la WebView agrandit tout son
-// contenu, la place disponible rétrécit d'autant. On agrandit la fenêtre du même facteur (dans
-// la limite de l'écran) ; la mise en page souple du CSS s'occupe du reste.
-async function fitWindowToTextScale() {
+// ---------------------------------------------------------------- Accessibilité
+
+const UI_SCALES = [1, 1.1, 1.25, 1.5, 1.75, 2];
+
+/** Zoom de tout le launcher (taille du texte et de l'interface), en plus de celui de Windows. */
+async function applyZoom(scale, refit = true) {
     try {
-        const win = appWindow();
-        const [phys, dpi] = await Promise.all([win.innerSize(), win.scaleFactor()]);
-        const zoom = phys.width / dpi / window.innerWidth;
-        if (!(zoom > 1.05)) return;
-        let w = 1200 * zoom, h = 730 * zoom;
-        const mon = await T.window.currentMonitor();
-        if (mon) {
-            const s = mon.scaleFactor || dpi;
-            w = Math.min(w, mon.size.width / s * 0.94);
-            h = Math.min(h, mon.size.height / s * 0.9);
-        }
-        // La taille minimale (900×580) ne doit pas rendre la fenêtre plus grande que l'écran.
-        await win.setMinSize(new T.dpi.LogicalSize(Math.round(Math.min(900, w)), Math.round(Math.min(580, h))));
-        await win.setSize(new T.dpi.LogicalSize(Math.round(w), Math.round(h)));
-        await win.center();
+        await T.webview?.getCurrentWebview?.().setZoom(scale);
     } catch (e) {
-        console.warn('fitWindowToTextScale', e);
+        console.warn('setZoom', e);
+    }
+    if (refit) {
+        await sleep(60);
+        await fitWindowToTextScale();
+        moveGlider();
     }
 }
 
+function setUiScale(scale) {
+    const l = state.settings?.launcher;
+    if (!l) return;
+    scale = Math.min(2, Math.max(1, Math.round(scale * 100) / 100));
+    if (Math.abs((l.uiScale || 1) - scale) < 0.001) return;
+    l.uiScale = scale;
+    saveSettings();
+    applyZoom(scale);
+    toast(t('set.a.sizeToast', { v: Math.round(scale * 100) }), 'info', 1600);
+    if (currentView === 'settings' && settingsTab === 'access') setTimeout(() => switchTab('access'), 80);
+}
+
+function stepUiScale(dir) {
+    if (dir === 0) return setUiScale(1);
+    const cur = state.settings?.launcher?.uiScale || 1;
+    const next = dir > 0
+        ? (UI_SCALES.find(v => v > cur + 0.001) ?? 2)
+        : ([...UI_SCALES].reverse().find(v => v < cur - 0.001) ?? 1);
+    setUiScale(next);
+}
+
+/**
+ * Taille du texte de Windows changée pendant que le launcher est ouvert : WebView2 agrandit
+ * aussitôt le contenu ; on agrandit la fenêtre en conséquence (seulement si le facteur change,
+ * pas quand la personne redimensionne elle-même la fenêtre).
+ */
+function watchTextScale() {
+    let last = 0;
+    let timer = null;
+    const measure = async () => {
+        try {
+            const win = appWindow();
+            const [phys, dpi] = await Promise.all([win.innerSize(), win.scaleFactor()]);
+            return phys.width / dpi / window.innerWidth;
+        } catch { return 0; }
+    };
+    measure().then(z => { last = z; });
+    window.addEventListener('resize', () => {
+        clearTimeout(timer);
+        timer = setTimeout(async () => {
+            const z = await measure();
+            if (z && last && Math.abs(z - last) > 0.04) fitWindowToTextScale();
+            if (z) last = z;
+        }, 250);
+    });
+}
+
+/** Interface plus lisible : réglage du launcher, ou préférence de contraste du système. */
+function highContrast() {
+    return !!state.settings?.launcher?.highContrast || matchMedia('(prefers-contrast: more), (forced-colors: active)').matches;
+}
+
 async function boot() {
+    setLang(resolveLang('system'));
+    applyI18n();
     splashTitle();
     bindWindow();
     sky = startSky();
-    moon = new Moon();
+    // Taille de l'interface choisie dans le launcher : appliquée avant d'afficher la fenêtre.
+    try {
+        state.settings = await invoke('get_settings');
+        document.body.classList.toggle('hc', highContrast());
+        if ((state.settings.launcher.uiScale || 1) > 1) await applyZoom(state.settings.launcher.uiScale, false);
+    } catch { /* les réglages sont relus plus bas */ }
     fitWindowToTextScale().finally(() => requestAnimationFrame(() => requestAnimationFrame(() => invoke('window_ready'))));
 
-    let msg = 0;
-    const ticker = setInterval(() => splashStatus(SPLASH_MESSAGES[++msg % SPLASH_MESSAGES.length]), 1300);
+    let msg = 1;
+    splashStatus(t('splash.1'));
+    const ticker = setInterval(() => splashStatus(t(`splash.${(msg++ % 5) + 1}`)), 1300);
     const minDelay = sleep(3000);
 
     try {
         const [info, settings, accounts] = await Promise.all([invoke('app_info'), invoke('get_settings'), invoke('get_accounts')]);
         state.info = info; state.settings = settings; state.accounts = accounts;
+        applyLanguage();
         document.body.classList.toggle('mac', info.os === 'osx');
         applyCalm();
         for (const uuid of await invoke('running_games')) state.running.add(uuid);
-        const server = await invoke('server_info', { refresh: true });
-        state.server = server;
+        state.server = await invoke('server_info', { refresh: true });
     } catch (e) {
         clearInterval(ticker);
         await minDelay;
@@ -254,7 +401,7 @@ async function boot() {
     checkUpdate(false);
     await minDelay;
     clearInterval(ticker);
-    splashStatus(state.server.offline ? 'Mode hors ligne' : 'Bonne nuit sur LunarCraft ✦');
+    splashStatus(state.server.offline ? t('splash.offline') : t('splash.ready'));
     await sleep(500);
     enterApp();
 }
@@ -267,17 +414,19 @@ function splashFail(e) {
     document.querySelector('.splash-bar').classList.add('hidden');
     box.replaceChildren(
         el('p', {}, el('b', {}, err.title), '\n', err.message),
-        el('button', { class: 'btn btn-gold', onclick: () => location.reload() }, icon('refresh'), 'Réessayer'),
+        el('button', { class: 'btn btn-primary', onclick: () => location.reload() }, icon('refresh'), t('common.retry')),
     );
 }
 
 function enterApp() {
-    setPlayUi('idle');
+    refreshPlayUi();
     $('splash').classList.add('leaving');
     setTimeout(() => $('splash').remove(), 1200);
     renderServer();
+    renderMods();
+    renderHomeCards();
     if (state.accounts.accounts.length === 0) {
-        showView('login');
+        openLogin(false);
     } else {
         renderAccount();
         showView('home');
@@ -285,11 +434,20 @@ function enterApp() {
         validateInBackground();
     }
     setInterval(refreshStatus, 60000);
+    window.addEventListener('resize', moveGlider);
+    watchTextScale();
 }
 
 function applyCalm() {
     const calm = !!state.settings?.launcher?.reducedMotion;
+    const hc = highContrast();
     document.body.classList.toggle('calm', calm);
+    document.body.classList.toggle('hc', hc);
+    // Réfraction du verre : moteur Chromium (Windows) uniquement, coupée en animations réduites
+    // et en interface plus lisible.
+    const lens = !calm && !hc && state.info?.os === 'windows';
+    document.body.classList.toggle('lens', lens);
+    setLens(lens);
     sky?.setCalm(calm);
 }
 
@@ -303,7 +461,8 @@ function renderAccount() {
     const a = selectedAccount();
     $('accName').textContent = a ? a.name : '—';
     if (a) setAvatar($('accAvatar'), a.uuid, a.name, 64);
-    if (moon) refreshPlayUi();
+    $('accDot').classList.toggle('hidden', !(a && state.running.has(a.uuid)));
+    refreshPlayUi();
 }
 
 async function reloadAccounts() {
@@ -326,24 +485,21 @@ function toggleAccountMenu(force) {
                 if (a.uuid === state.accounts.selected) return;
                 await invoke('select_account', { uuid: a.uuid });
                 await reloadAccounts();
-                toast(`Compte ${a.name} sélectionné`);
+                toast(t('acc.selected', { name: a.name }));
             },
-        }, img, a.name, state.running.has(a.uuid) ? el('span', { class: 'badge playing' }, 'En jeu') : null,
+        }, img, el('span', { class: 'grow' }, a.name), state.running.has(a.uuid) ? el('span', { class: 'badge playing' }, t('acc.playing')) : null,
             a.uuid === state.accounts.selected ? icon('check', 'check') : null));
     }
     menu.append(el('hr'));
-    menu.append(el('button', { class: 'item', onclick: () => { toggleAccountMenu(false); openLogin(true); } }, icon('plus', 'ic'), 'Ajouter un compte'));
-    menu.append(el('button', { class: 'item', onclick: () => { toggleAccountMenu(false); openSettings('account'); } }, icon('users', 'ic'), 'Gérer les comptes'));
+    menu.append(el('button', { class: 'item', onclick: () => { toggleAccountMenu(false); openLogin(true); } }, icon('plus', 'ic'), t('acc.add')));
+    menu.append(el('button', { class: 'item', onclick: () => { toggleAccountMenu(false); openSettings('account'); } }, icon('users', 'ic'), t('acc.manage')));
     menu.classList.remove('hidden');
 }
 
 async function logout(uuid) {
     await invoke('remove_account', { uuid });
     await reloadAccounts();
-    if (state.accounts.accounts.length === 0) {
-        closeSettings();
-        showView('login');
-    }
+    if (state.accounts.accounts.length === 0) openLogin(false);
 }
 
 /** Vérifie le compte au démarrage : si la session a expiré, on le dit tout de suite. */
@@ -358,52 +514,49 @@ async function validateInBackground() {
 
 function promptRelogin(err, after) {
     const a = selectedAccount();
+    const who = a ? t('acc.expiredOf', { name: a.name }) : t('acc.expiredYour');
     modal({
-        title: 'Session expirée',
-        body: `${a ? `La session de ${a.name} a expiré` : 'Votre session a expiré'}. Reconnectez-vous pour continuer à jouer.\n\n${err?.message || ''}`,
+        title: t('acc.expiredTitle'),
+        body: `${t('acc.expiredBody', { who })}\n\n${err?.message || ''}`,
         icon: 'lock', tone: 'warn',
         actions: [
-            { label: 'Plus tard', kind: 'link' },
-            { label: 'Se reconnecter', kind: 'gold', onClick: async () => { const ok = await doLogin(); if (ok && after) after(); } },
+            { label: t('acc.later'), kind: 'link' },
+            { label: t('acc.relogin'), kind: 'primary', onClick: async () => { const ok = await doLogin(); if (ok && after) after(); } },
         ],
     });
 }
 
 // ---------------------------------------------------------------- Connexion
 
-const STEP_LABELS = {
-    msToken: 'Connexion à Microsoft',
-    xbl: 'Connexion à Xbox Live',
-    xsts: 'Autorisation Xbox',
-    mcToken: 'Connexion à Minecraft',
-    mcProfile: 'Récupération du profil',
-};
+const STEPS = ['msToken', 'xbl', 'xsts', 'mcToken', 'mcProfile'];
 
 function resetSteps() {
-    const list = $('loginSteps');
-    list.replaceChildren(...Object.entries(STEP_LABELS).map(([k, label], i) =>
-        el('li', { 'data-step': k, style: `animation-delay:${i * 0.06}s` }, el('span', { class: 'dot' }), label, el('small'))));
+    $('loginSteps').replaceChildren(...STEPS.map((k, i) =>
+        el('li', { 'data-step': k, style: `animation-delay:${i * 0.06}s` }, el('span', { class: 'dot' }), t(`step.${k}`), el('small'))));
 }
 
 function onAuthStep(e) {
     const li = document.querySelector(`#loginSteps li[data-step="${e.step}"]`);
     if (li) {
         li.className = e.state;
-        li.querySelector('small').textContent = e.state === 'retry' ? `nouvel essai (${e.attempt}/3)` : '';
+        li.querySelector('small').textContent = e.state === 'retry' ? t('step.retry', { attempt: e.attempt }) : '';
     }
-    if (state.launching && STEP_LABELS[e.step] && e.state !== 'done') {
-        $('phaseSub').textContent = `${STEP_LABELS[e.step]}${e.state === 'retry' ? ' (nouvel essai)' : ''}…`;
+    if (state.launching && STEPS.includes(e.step) && e.state !== 'done') {
+        $('phaseSub').textContent = `${t(`step.${e.step}`)}${e.state === 'retry' ? t('step.retryShort') : ''}…`;
     }
 }
 
+let loginAdding = false;
+
+function setLoginLead() {
+    $('loginLead').textContent = loginAdding ? t('login.leadAdd') : t('login.lead');
+}
+
 function openLogin(adding) {
+    loginAdding = adding;
     $('loginBack').classList.toggle('hidden', !adding);
-    $('loginLead').textContent = adding
-        ? 'Ajoutez un autre compte Microsoft qui possède Minecraft.'
-        : 'Connectez-vous avec le compte Microsoft qui possède Minecraft.';
+    setLoginLead();
     $('loginSteps').classList.add('hidden');
-    $('loginBtn').classList.remove('hidden');
-    closeSettings();
     showView('login');
 }
 
@@ -413,15 +566,14 @@ async function doLogin() {
     if (loginBusy) return false;
     loginBusy = true;
     const btn = $('loginBtn');
-    const label = btn.lastChild;
-    const old = label.textContent;
+    const label = btn.querySelector('.lbl');
     btn.disabled = true;
-    label.textContent = ' Fenêtre Microsoft ouverte…';
+    label.textContent = t('login.opening');
     resetSteps();
     try {
         const acc = await invoke('login');
         await reloadAccounts();
-        toast(`Bienvenue, ${acc.name} !`);
+        toast(t('login.welcome', { name: acc.name }));
         await sleep(450);
         if (currentView === 'login') {
             showView('home');
@@ -432,15 +584,15 @@ async function doLogin() {
         const err = asError(e);
         if (err.code !== 'login-cancelled' && err.code !== 'login-open') {
             showError(err, [
-                { label: 'Fermer', kind: 'link' },
-                { label: 'Réessayer', kind: 'gold', onClick: () => { setTimeout(doLogin, 50); } },
+                { label: t('play.close'), kind: 'link' },
+                { label: t('common.retry'), kind: 'primary', onClick: () => { setTimeout(doLogin, 50); } },
             ]);
         }
         return false;
     } finally {
         loginBusy = false;
         btn.disabled = false;
-        label.textContent = old;
+        label.textContent = t('login.button');
         setTimeout(() => $('loginSteps').classList.add('hidden'), 1200);
     }
 }
@@ -451,59 +603,111 @@ function renderServer() {
     const s = state.server;
     if (!s) return;
     $('homeTitle').textContent = s.name || 'LunarCraft';
-    $('homeDesc').textContent = s.description || '';
-    $('homeEyebrow').textContent = `Serveur moddé · Minecraft ${s.minecraftVersion}`;
-    $('versionText').textContent = `Forge ${s.minecraftVersion}`;
-    $('modsText').textContent = `${s.modCount} mods`;
+    $('homeKicker').textContent = t('home.kicker', { version: s.minecraftVersion });
+    $('versionText').textContent = t('home.loader', { version: s.minecraftVersion });
+    $('modsText').textContent = t('home.mods', { n: s.modCount });
+    $('serverVersion').textContent = `Minecraft ${s.minecraftVersion}`;
+}
+
+/** Widget du serveur : état, joueurs connectés, latence. */
+function renderStatus() {
+    const st = state.status;
+    const widget = document.querySelector('.server-widget');
+    const online = !!(st && st.online);
+    widget.classList.toggle('is-online', online);
+    $('statusDot').className = `live${st == null ? '' : online ? ' on' : ' off'}`;
+    $('statusText').textContent = st == null ? t('w.connecting') : st === false ? t('w.unknown') : online ? t('w.online') : t('w.offline');
+    $('playersNow').textContent = online ? num(st.players) : '–';
+    $('playersMax').textContent = online ? t('w.of', { max: st.maxPlayers }) : '';
+    $('playersBar').style.width = online && st.maxPlayers ? `${Math.min(100, (st.players / st.maxPlayers) * 100)}%` : '0%';
+    $('pingText').textContent = online ? `${st.pingMs} ms` : '–';
 }
 
 async function refreshStatus() {
     try {
-        const st = await invoke('server_status');
-        state.status = st;
-        $('statusDot').className = `live ${st.online ? 'on' : 'off'}`;
-        $('statusText').textContent = st.online
-            ? `En ligne · ${st.players} / ${st.maxPlayers} joueur${st.players > 1 ? 's' : ''}`
-            : 'Serveur hors ligne';
-        $('pingChip').classList.toggle('hidden', !st.online);
-        $('pingText').textContent = `${st.pingMs} ms`;
+        state.status = await invoke('server_status');
     } catch {
-        $('statusDot').className = 'live off';
-        $('statusText').textContent = 'État inconnu';
+        state.status = false;
     }
-}
-
-async function refreshNews() {
-    const list = $('newsList');
-    try {
-        const items = await invoke('get_news');
-        state.news = items;
-        let seen = '';
-        try { seen = localStorage.getItem('lc-news-seen') || ''; } catch { /* stockage indisponible */ }
-        list.replaceChildren();
-        if (items.length === 0) {
-            list.append(el('div', { class: 'news-empty glass' }, 'Aucune annonce pour le moment.'));
-            return;
-        }
-        items.slice(0, 20).forEach((n, i) => {
-            const isNew = seen && n.date && n.date > seen;
-            const card = el('button', { class: 'news-card glass', style: `animation: fadeUp .7s var(--ease-out) ${0.05 * i}s both` },
-                el('div', { class: 'meta' }, isNew ? el('span', { class: 'new' }, 'NOUVEAU') : null, el('span', {}, fmtDate(n.date)), n.author ? el('span', {}, `· ${n.author}`) : null),
-                el('h3', {}, n.title),
-                el('p', {}, textOf(n.content)));
-            card.addEventListener('click', () => openArticle(n));
-            list.append(card);
-        });
-        try { if (items[0]?.date) localStorage.setItem('lc-news-seen', items[0].date); } catch { /* ignoré */ }
-    } catch {
-        list.replaceChildren(el('div', { class: 'news-empty glass' }, 'Impossible de charger les annonces.'));
-    }
+    renderStatus();
 }
 
 function textOf(html) {
     const d = document.createElement('div');
     d.innerHTML = window.DOMPurify.sanitize(html || '', { ALLOWED_TAGS: ['p', 'br', 'b', 'i', 'em', 'strong'] });
     return d.textContent.trim().replace(/\s+/g, ' ');
+}
+
+/** Première image d'une annonce (https uniquement), sinon une capture du serveur. */
+function artOf(n, i) {
+    const m = /<img[^>]+src=["'](https:\/\/[^"']+)["']/i.exec(n.content || '');
+    return m ? m[1] : CARD_ART[i % CARD_ART.length];
+}
+
+let newsSeen = '';
+
+function isNew(n) {
+    return newsSeen && n.date && n.date > newsSeen;
+}
+
+async function refreshNews() {
+    try {
+        state.news = await invoke('get_news');
+        try { newsSeen = localStorage.getItem('lc-news-seen') || ''; } catch { /* stockage indisponible */ }
+        try { if (state.news[0]?.date) localStorage.setItem('lc-news-seen', state.news[0].date); } catch { /* ignoré */ }
+    } catch {
+        state.news = false;
+    }
+    renderNews();
+    renderHomeCards();
+}
+
+function newsCard(n, i, big = false) {
+    const card = el('button', { class: `art-card${big ? ' big' : ''}`, style: `--d:${0.06 * i}s` },
+        el('span', { class: 'art', style: `background-image:url("${artOf(n, i).replace(/"/g, '%22')}")` }),
+        el('span', { class: 'art-shade' }),
+        el('span', { class: 'art-top' }, isNew(n) ? el('span', { class: 'new' }, t('news.new')) : null, el('span', { class: 'date' }, fmtDate(n.date, !big))),
+        el('span', { class: big ? 'art-body lg' : 'art-body' },
+            el('span', { class: 'art-title' }, n.title),
+            big ? el('span', { class: 'art-text' }, textOf(n.content)) : null));
+    card.addEventListener('click', () => openArticle(n));
+    return card;
+}
+
+/** Widget des annonces de l'accueil : les dernières, en liste compacte. */
+function renderHomeCards() {
+    const box = $('homeNews');
+    box.replaceChildren();
+    if (state.news == null) {
+        for (let i = 0; i < 3; i++) box.append(el('div', { class: 'w-row skeleton' }));
+        return;
+    }
+    const items = Array.isArray(state.news) ? state.news.slice(0, 4) : [];
+    if (items.length === 0) {
+        box.append(el('div', { class: 'w-empty' }, state.news === false ? t('news.error') : t('news.empty')));
+        return;
+    }
+    items.forEach((n, i) => {
+        const row = el('button', { class: 'w-row', style: `--d:${0.05 * i}s` },
+            el('span', { class: 'w-thumb', style: `background-image:url("${artOf(n, i).replace(/"/g, '%22')}")` }),
+            el('span', { class: 'w-txt' },
+                el('b', {}, n.title),
+                el('small', {}, isNew(n) ? el('span', { class: 'new' }, t('news.new')) : null, fmtDate(n.date))));
+        row.addEventListener('click', () => openArticle(n));
+        box.append(row);
+    });
+}
+
+function renderNews() {
+    const list = $('newsList');
+    list.replaceChildren();
+    if (state.news == null) {
+        for (let i = 0; i < 4; i++) list.append(el('div', { class: 'art-card big skeleton' }));
+        return;
+    }
+    if (state.news === false) return list.append(el('div', { class: 'news-empty glass' }, t('news.error')));
+    if (state.news.length === 0) return list.append(el('div', { class: 'news-empty glass' }, t('news.empty')));
+    state.news.slice(0, 30).forEach((n, i) => list.append(newsCard(n, i, true)));
 }
 
 function openArticle(n) {
@@ -514,14 +718,34 @@ function openArticle(n) {
     const body = el('div', { class: 'article' });
     body.innerHTML = clean;
     body.prepend(el('div', { class: 'article-meta' }, [fmtDate(n.date), n.author].filter(Boolean).join(' · ')));
-    const actions = [{ label: 'Fermer', kind: 'gold' }];
-    if (n.link) actions.unshift({ label: 'Ouvrir dans le navigateur', kind: 'ghost', left: true, onClick: () => { invoke('open_url', { url: n.link }); return false; } });
+    const actions = [{ label: t('play.close'), kind: 'primary' }];
+    if (n.link) actions.unshift({ label: t('news.open'), kind: 'ghost', left: true, onClick: () => { invoke('open_url', { url: n.link }); return false; } });
     modal({ title: n.title, body, icon: 'news', tone: 'info', wide: true, actions });
 }
 
 function refreshHomeData() {
     refreshStatus();
     refreshNews();
+}
+
+// ---------------------------------------------------------------- Mods
+
+function renderMods() {
+    const sec = $('modsPane');
+    const s = state.server;
+    sec.replaceChildren(
+        el('div', { class: 'page-head' }, el('div', {}, el('h2', {}, t('mods.title')), el('p', { class: 'lead' }, t('mods.lead', { n: s?.modCount ?? 0 })))));
+    const opts = s?.optionalMods || [];
+    if (opts.length === 0) {
+        sec.append(el('div', { class: 'group' }, el('div', { class: 'field' }, el('div', { class: 'txt' }, el('span', {}, t('mods.none'))))));
+    } else {
+        sec.append(el('div', { class: 'group-title' }, t('mods.optional')));
+        sec.append(el('div', { class: 'group' }, ...opts.map(m => switchField(m.name, null, m.enabled, async v => {
+            m.enabled = v;
+            try { await invoke('set_optional_mod', { key: m.key, enabled: v }); } catch (e) { showError(e); }
+        }))));
+    }
+    sec.append(el('button', { class: 'btn btn-ghost', onclick: () => invoke('open_folder', { kind: 'mods' }).catch(showError) }, icon('folder'), t('mods.openFolder')));
 }
 
 // ---------------------------------------------------------------- Lancement
@@ -532,21 +756,23 @@ function setPlayUi(mode) {
     btn.classList.add(mode);
     $('cancelBtn').classList.toggle('hidden', mode !== 'busy');
     $('logBtn').classList.toggle('hidden', mode !== 'ingame');
+    $('optionsBtn').classList.toggle('hidden', mode === 'busy');
     $('progress').classList.toggle('on', mode === 'busy');
+    $('launchStatus').classList.toggle('busy', mode === 'busy');
     if (mode === 'idle') {
         const others = state.running.size;
-        $('phaseTitle').textContent = 'Prêt à jouer';
+        $('playLabel').textContent = t('home.play');
+        $('playFill').style.width = '0%';
+        $('phaseTitle').textContent = '';
         $('phaseSub').textContent = others > 0
-            ? `${others} partie${others > 1 ? 's' : ''} en cours avec un autre compte.`
-            : state.info?.launchedOnce ? 'La lune vous attend.' : 'Premier lancement : le jeu sera téléchargé (environ 1 Go).';
-        moon.set(1);
-        btn.setAttribute('aria-label', 'Jouer');
+            ? t('play.others', { n: others })
+            : state.info?.launchedOnce ? t('play.readySub') : t('play.firstLaunch');
     } else if (mode === 'ingame') {
-        moon.set(1);
         const a = selectedAccount();
-        $('phaseTitle').textContent = 'En jeu';
-        $('phaseSub').textContent = `${a ? a.name : 'Ce compte'} joue sur LunarCraft ✦ Choisissez un autre compte pour lancer une autre partie.`;
-        btn.setAttribute('aria-label', 'Journal du jeu');
+        $('playLabel').textContent = t('home.playing');
+        $('playFill').style.width = '0%';
+        $('phaseTitle').textContent = '';
+        $('phaseSub').textContent = t('play.ingameSub', { name: a ? a.name : t('play.thisAccount') });
     }
 }
 
@@ -558,6 +784,7 @@ function refreshPlayUi() {
 
 function onLaunchProgress(p) {
     if (!state.launching) return;
+    state.progress = p;
     $('phaseTitle').textContent = p.label;
     let sub = p.detail || '';
     if (p.download) {
@@ -565,11 +792,13 @@ function onLaunchProgress(p) {
         const eta = d.speed > 0 ? (d.totalBytes - d.doneBytes) / d.speed : 0;
         sub = `${fmtBytes(d.doneBytes)} / ${fmtBytes(d.totalBytes)}`;
         if (d.speed > 0) sub += ` · ${fmtBytes(d.speed)}/s`;
-        if (eta > 1) sub += ` · encore ${fmtDuration(eta)}`;
+        if (eta > 1) sub += ` · ${t('play.eta', { t: fmtDuration(eta) })}`;
     }
     if (sub || p.phase !== 'account') $('phaseSub').textContent = sub;
-    $('progressBar').style.width = `${Math.max(1, p.percent)}%`;
-    moon.set(p.percent / 100);
+    const pct = Math.max(1, Math.min(100, p.percent));
+    $('progressBar').style.width = `${pct}%`;
+    $('playFill').style.width = `${pct}%`;
+    $('playLabel').textContent = `${Math.floor(pct)} %`;
 }
 
 async function play() {
@@ -577,20 +806,21 @@ async function play() {
     if (state.running.has(state.accounts.selected)) return openGameLog(state.accounts.selected);
     const launchedFor = state.accounts.selected;
     state.launching = true;
-    state.gameLog = [];
-    moon.set(0, true);
+    state.progress = null;
     setPlayUi('busy');
-    $('phaseTitle').textContent = 'Préparation';
+    $('playLabel').textContent = '0 %';
+    $('playFill').style.width = '0%';
+    $('phaseTitle').textContent = t('play.preparing');
     $('phaseSub').textContent = '';
     $('progressBar').style.width = '1%';
     try {
         await invoke('launch_game');
         state.running.add(launchedFor);
         state.launching = false;
-        refreshPlayUi();
+        renderAccount();
         if (state.accounts.selected === launchedFor) {
-            $('phaseTitle').textContent = 'Minecraft démarre';
-            $('phaseSub').textContent = 'La fenêtre du jeu va s\'ouvrir dans un instant…';
+            $('phaseTitle').textContent = t('play.starting');
+            $('phaseSub').textContent = t('play.startingSub');
         }
     } catch (e) {
         const err = asError(e);
@@ -605,7 +835,7 @@ async function play() {
 function handleLaunchError(err) {
     switch (err.code) {
         case 'cancelled':
-            toast('Lancement annulé', 'info');
+            toast(t('play.cancelled'), 'info');
             return;
         case 'auth-none':
             openLogin(false);
@@ -615,28 +845,28 @@ function handleLaunchError(err) {
             promptRelogin(err, play);
             return;
         case 'java-missing':
-            showError(err, [{ label: 'Fermer', kind: 'link' }, { label: 'Réglages Java', kind: 'gold', onClick: () => openSettings('java') }]);
+            showError(err, [{ label: t('play.close'), kind: 'link' }, { label: t('play.javaSettings'), kind: 'primary', onClick: () => openSettings('java') }]);
             return;
         case 'missing-file':
             showError(err);
             return;
         default:
             showError(err, [
-                { label: 'Réinstallation propre', kind: 'danger', left: true, onClick: () => { confirmReinstall(); } },
-                { label: 'Fermer', kind: 'link' },
-                { label: 'Réessayer', kind: 'gold', onClick: () => { setTimeout(play, 50); } },
+                { label: t('re.button'), kind: 'danger', left: true, onClick: () => { confirmReinstall(); } },
+                { label: t('play.close'), kind: 'link' },
+                { label: t('common.retry'), kind: 'primary', onClick: () => { setTimeout(play, 50); } },
             ]);
     }
 }
 
 function onGameState(s) {
     state.running.add(s.uuid);
-    refreshPlayUi();
+    renderAccount();
 }
 
 function onGameExit(ex) {
     state.running.delete(ex.uuid);
-    refreshPlayUi();
+    renderAccount();
     refreshStatus();
     if (ex.crashed) showCrash(ex);
 }
@@ -661,19 +891,16 @@ function appendLog(box, lines) {
 
 function showCrash(ex) {
     const quick = ex.durationSecs < 180;
-    const body = `Minecraft s'est arrêté de manière inattendue${ex.code != null ? ` (code ${ex.code})` : ''}.\n`
-        + (quick
-            ? 'Il s\'est fermé peu après son démarrage : des fichiers du client sont peut-être abîmés. Une réinstallation propre règle la plupart de ces problèmes.'
-            : 'Si le problème se répète, une réinstallation propre peut aider. Le rapport de plantage contient les détails.');
+    const body = `${t('crash.body', { code: ex.code })}\n${quick ? t('crash.quick') : t('crash.later')}`;
     const actions = [
-        { label: 'Réinstallation propre', kind: 'danger', left: true, onClick: () => { confirmReinstall(); } },
+        { label: t('re.button'), kind: 'danger', left: true, onClick: () => { confirmReinstall(); } },
     ];
-    if (ex.crashReport) actions.push({ label: 'Voir le rapport', kind: 'ghost', onClick: () => { invoke('open_crash_report', { path: ex.crashReport }).catch(showError); return false; } });
-    actions.push({ label: 'Copier le journal', kind: 'ghost', onClick: async () => { await navigator.clipboard.writeText(ex.logTail.join('\n')); toast('Journal copié'); return false; } });
-    actions.push({ label: 'Fermer', kind: 'gold' });
+    if (ex.crashReport) actions.push({ label: t('crash.report'), kind: 'ghost', onClick: () => { invoke('open_crash_report', { path: ex.crashReport }).catch(showError); return false; } });
+    actions.push({ label: t('crash.copy'), kind: 'ghost', onClick: async () => { await navigator.clipboard.writeText(ex.logTail.join('\n')); toast(t('crash.copied')); return false; } });
+    actions.push({ label: t('play.close'), kind: 'primary' });
     const box = logBox(ex.logTail);
     const multi = state.accounts.accounts.length > 1;
-    modal({ title: multi ? `Le jeu de ${ex.name} s'est arrêté` : 'Le jeu s\'est arrêté', body, icon: 'warn', tone: 'danger', wide: true, extra: box, actions });
+    modal({ title: multi ? t('crash.titleOf', { name: ex.name }) : t('crash.title'), body, icon: 'warn', tone: 'danger', wide: true, extra: box, actions });
     setTimeout(() => { box.scrollTop = box.scrollHeight; }, 50);
 }
 
@@ -687,10 +914,10 @@ async function openGameLog(uuid = state.accounts.selected) {
     liveLogUuid = uuid;
     const acc = state.accounts.accounts.find(a => a.uuid === uuid);
     const m = modal({
-        title: acc && state.accounts.accounts.length > 1 ? `Journal du jeu · ${acc.name}` : 'Journal du jeu', body: '', icon: 'terminal', tone: 'info', wide: true, extra: box,
+        title: acc && state.accounts.accounts.length > 1 ? t('log.titleOf', { name: acc.name }) : t('log.title'), body: '', icon: 'terminal', tone: 'info', wide: true, extra: box,
         actions: [
-            { label: 'Dossier des journaux', kind: 'ghost', left: true, onClick: () => { invoke('open_folder', { kind: 'logs' }); return false; } },
-            { label: 'Fermer', kind: 'gold', onClick: () => { liveLog = null; } },
+            { label: t('log.folder'), kind: 'ghost', left: true, onClick: () => { invoke('open_folder', { kind: 'logs' }); return false; } },
+            { label: t('play.close'), kind: 'primary', onClick: () => { liveLog = null; } },
         ],
     });
     m.box.parentElement.addEventListener('animationend', () => { if (!document.body.contains(box)) liveLog = null; });
@@ -699,15 +926,21 @@ async function openGameLog(uuid = state.accounts.selected) {
 
 // ---------------------------------------------------------------- Mises à jour du launcher
 
+let updateBusy = false;
+
+function renderUpdatePill() {
+    const u = state.update;
+    $('updatePill').classList.toggle('hidden', !u);
+    if (u && !updateBusy) $('updatePill').querySelector('span').textContent = t('upd.pill', { version: u.version });
+}
+
 async function checkUpdate(manual) {
     try {
-        const u = await invoke('check_update');
-        state.update = u;
-        $('updatePill').classList.toggle('hidden', !u);
-        if (u) $('updatePill').querySelector('span').textContent = `Mise à jour ${u.version}`;
-        if (manual && !u) toast('Le launcher est à jour', 'ok');
-        if (manual && u) showUpdate();
-        return u;
+        state.update = await invoke('check_update');
+        renderUpdatePill();
+        if (manual && !state.update) toast(t('upd.upToDate'), 'ok');
+        if (manual && state.update) showUpdate();
+        return state.update;
     } catch (e) {
         if (manual) showError(e);
         return null;
@@ -717,31 +950,33 @@ async function checkUpdate(manual) {
 function showUpdate() {
     const u = state.update;
     if (!u) return;
-    const notes = el('div', { class: 'notes' }, u.notes || 'Améliorations et corrections.');
+    const notes = el('div', { class: 'notes' }, u.notes || t('upd.defaultNotes'));
     modal({
         title: `LunarCraft Launcher ${u.version}`,
-        body: `Une nouvelle version du launcher est disponible${u.size ? ` (${fmtBytes(u.size)})` : ''}. Elle s'installe en quelques secondes, puis le launcher redémarre tout seul.`,
+        body: t('upd.body', { size: u.size ? fmtBytes(u.size) : '' }),
         icon: 'download', tone: 'ok', extra: notes,
         actions: [
-            { label: 'Plus tard', kind: 'link' },
-            { label: 'Installer maintenant', kind: 'gold', onClick: () => { installUpdate(); } },
+            { label: t('upd.later'), kind: 'link' },
+            { label: t('upd.now'), kind: 'primary', onClick: () => { installUpdate(); } },
         ],
     });
 }
 
 async function installUpdate() {
     if (state.launching || state.running.size > 0) {
-        toast('Attendez la fin de la partie pour mettre à jour', 'info');
+        toast(t('upd.waitGame'), 'info');
         return;
     }
     const pill = $('updatePill');
     pill.disabled = true;
-    pill.querySelector('span').textContent = 'Téléchargement…';
+    updateBusy = true;
+    pill.querySelector('span').textContent = t('upd.downloading');
     try {
         await invoke('install_update');
     } catch (e) {
         pill.disabled = false;
-        pill.querySelector('span').textContent = `Mise à jour ${state.update?.version ?? ''}`;
+        updateBusy = false;
+        renderUpdatePill();
         showError(e);
     }
 }
@@ -750,21 +985,21 @@ async function installUpdate() {
 
 function confirmReinstall() {
     modal({
-        title: 'Réinstaller le client ?',
-        body: `Les fichiers du client seront supprimés puis retéléchargés au prochain lancement :\n${state.info?.dataDir || ''}\n\nVos captures d'écran et réglages du jeu (touches, graphismes) seront perdus. Vos comptes et les réglages du launcher sont conservés.`,
+        title: t('re.title'),
+        body: t('re.body', { dir: state.info?.dataDir || '' }),
         icon: 'warn', tone: 'warn',
         actions: [
-            { label: 'Annuler', kind: 'link' },
+            { label: t('re.cancel'), kind: 'link' },
             {
-                label: 'Supprimer et réinstaller', kind: 'danger', onClick: async b => {
-                    b.disabled = true; b.textContent = 'Suppression…';
+                label: t('re.confirm'), kind: 'danger', onClick: async b => {
+                    b.disabled = true; b.textContent = t('re.deleting');
                     try {
                         await invoke('clean_reinstall');
-                        closeSettings();
+                        showView('home');
                         modal({
-                            title: 'Client supprimé', icon: 'check', tone: 'ok',
-                            body: 'Les fichiers du client ont été supprimés. Lancez le jeu pour tout retélécharger (cela peut prendre quelques minutes).',
-                            actions: [{ label: 'Plus tard', kind: 'link' }, { label: 'Lancer le jeu', kind: 'gold', onClick: () => { setTimeout(play, 50); } }],
+                            title: t('re.doneTitle'), icon: 'check', tone: 'ok',
+                            body: t('re.doneBody'),
+                            actions: [{ label: t('upd.later'), kind: 'link' }, { label: t('re.launch'), kind: 'primary', onClick: () => { setTimeout(play, 50); } }],
                         });
                     } catch (e) {
                         showError(e);
@@ -781,31 +1016,21 @@ let settingsTab = 'account';
 let saveTimer = null;
 
 function openSettings(tab = 'account') {
-    const s = $('settings');
-    s.classList.remove('closing');
-    s.classList.add('open');
+    showView('settings');
     switchTab(tab);
-    $('settingsFoot').textContent = `Version ${state.info?.version ?? ''}`;
-}
-
-function closeSettings() {
-    const s = $('settings');
-    if (!s.classList.contains('open')) return;
-    s.classList.add('closing');
-    setTimeout(() => s.classList.remove('open', 'closing'), 330);
 }
 
 function switchTab(tab) {
     settingsTab = tab;
-    for (const t of document.querySelectorAll('.tab')) {
-        t.classList.toggle('on', t.dataset.tab === tab);
+    for (const b of document.querySelectorAll('.tab')) {
+        b.classList.toggle('on', b.dataset.tab === tab);
         // Onglets en ligne (fenêtre étroite ou textes agrandis) : l'onglet choisi reste visible.
-        if (t.dataset.tab === tab) t.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        if (b.dataset.tab === tab) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
     const pane = $('settingsPane');
     pane.replaceChildren();
     const section = el('section');
-    ({ account: tabAccount, game: tabGame, java: tabJava, mods: tabMods, launcher: tabLauncher, about: tabAbout })[tab](section);
+    ({ account: tabAccount, game: tabGame, java: tabJava, access: tabAccess, launcher: tabLauncher, about: tabAbout })[tab](section);
     pane.append(section);
     pane.scrollTop = 0;
 }
@@ -821,7 +1046,8 @@ function saveSettings(immediate = false) {
             state.settings = await invoke('get_settings');
         }
     };
-    if (immediate) run(); else saveTimer = setTimeout(run, 350);
+    if (immediate) return run();
+    saveTimer = setTimeout(run, 350);
 }
 
 function switchField(title, desc, checked, onChange) {
@@ -838,47 +1064,46 @@ function head(section, title, lead) {
 }
 
 function tabAccount(sec) {
-    head(sec, 'Comptes', 'Le compte sélectionné est utilisé pour jouer. Vous pouvez en ajouter plusieurs.');
+    head(sec, t('tab.account'), t('set.acc.lead'));
     for (const a of state.accounts.accounts) {
         const sel = a.uuid === state.accounts.selected;
         const img = el('img', { class: 'avatar', alt: '' });
         setAvatar(img, a.uuid, a.name, 88);
         sec.append(el('div', { class: `acc-row${sel ? ' sel' : ''}` }, img,
             el('div', { class: 'name' }, el('b', {}, a.name), el('small', {}, a.uuid)),
-            sel ? el('span', { class: 'badge' }, 'Sélectionné')
-                : el('button', { class: 'btn btn-ghost btn-sm', onclick: async () => { await invoke('select_account', { uuid: a.uuid }); await reloadAccounts(); switchTab('account'); } }, 'Utiliser'),
+            sel ? el('span', { class: 'badge' }, t('set.acc.selected'))
+                : el('button', { class: 'btn btn-ghost btn-sm', onclick: async () => { await invoke('select_account', { uuid: a.uuid }); await reloadAccounts(); switchTab('account'); } }, t('set.acc.use')),
             el('button', {
-                class: 'btn btn-link', title: 'Se déconnecter', onclick: () => modal({
-                    title: `Déconnecter ${a.name} ?`, body: 'Le compte sera retiré du launcher. Vous pourrez le rajouter à tout moment.', icon: 'logout', tone: 'warn',
-                    actions: [{ label: 'Annuler', kind: 'link' }, { label: 'Déconnecter', kind: 'danger', onClick: async () => { await logout(a.uuid); if (settingsTab === 'account' && $('settings').classList.contains('open')) switchTab('account'); } }],
+                class: 'btn btn-link', title: t('set.acc.logout'), onclick: () => modal({
+                    title: t('set.acc.logoutTitle', { name: a.name }), body: t('set.acc.logoutBody'), icon: 'logout', tone: 'warn',
+                    actions: [{ label: t('re.cancel'), kind: 'link' }, { label: t('set.acc.logoutBtn'), kind: 'danger', onClick: async () => { await logout(a.uuid); if (currentView === 'settings') switchTab('account'); } }],
                 }),
             }, icon('logout'))));
     }
-    sec.append(el('button', { class: 'btn btn-gold', style: 'margin-top:10px', onclick: () => openLogin(true) }, icon('plus'), 'Ajouter un compte'));
+    sec.append(el('button', { class: 'btn btn-primary', style: 'margin-top:10px', onclick: () => openLogin(true) }, icon('plus'), t('acc.add')));
 }
 
 function tabGame(sec) {
     const g = state.settings.game;
-    head(sec, 'Jeu', 'Affichage et comportement de Minecraft.');
+    head(sec, t('tab.game'), t('set.game.lead'));
     const w = el('input', { class: 'input num', type: 'number', min: 640, max: 7680, value: g.width });
     const h = el('input', { class: 'input num', type: 'number', min: 480, max: 4320, value: g.height });
     const onRes = () => { g.width = parseInt(w.value) || 1280; g.height = parseInt(h.value) || 720; saveSettings(); };
     w.addEventListener('change', onRes); h.addEventListener('change', onRes);
-    const grp = el('div', { class: 'group' },
-        el('div', { class: 'field' }, el('div', { class: 'txt' }, el('b', {}, 'Taille de la fenêtre'), el('span', {}, 'Utilisée quand le plein écran est désactivé.')),
+    sec.append(el('div', { class: 'group' },
+        el('div', { class: 'field' }, el('div', { class: 'txt' }, el('b', {}, t('set.game.size')), el('span', {}, t('set.game.sizeDesc'))),
             el('div', { class: 'res-row' }, w, '×', h)),
-        switchField('Plein écran', 'Démarrer Minecraft en plein écran.', g.fullscreen, v => { g.fullscreen = v; saveSettings(); }),
-        switchField('Connexion automatique', 'Rejoindre directement le serveur au lancement (si le serveur l\'autorise).', g.autoConnect, v => { g.autoConnect = v; saveSettings(); }),
-        switchField('Réduire le launcher pendant le jeu', 'Le launcher se range quand la fenêtre du jeu s\'ouvre, et revient quand vous quittez.', state.settings.launcher.hideWhilePlaying, v => { state.settings.launcher.hideWhilePlaying = v; saveSettings(); }),
-    );
-    sec.append(grp);
-    sec.append(el('div', { class: 'group-title' }, 'Dossiers du jeu'));
+        switchField(t('set.game.fullscreen'), t('set.game.fullscreenDesc'), g.fullscreen, v => { g.fullscreen = v; saveSettings(); }),
+        switchField(t('set.game.autoConnect'), t('set.game.autoConnectDesc'), g.autoConnect, v => { g.autoConnect = v; saveSettings(); }),
+        switchField(t('set.game.hide'), t('set.game.hideDesc'), state.settings.launcher.hideWhilePlaying, v => { state.settings.launcher.hideWhilePlaying = v; saveSettings(); }),
+    ));
+    sec.append(el('div', { class: 'group-title' }, t('set.game.folders')));
     sec.append(el('div', { class: 'group' }, el('div', { class: 'field' },
-        el('div', { class: 'txt' }, el('b', {}, 'Ouvrir un dossier'), el('span', {}, 'Captures d\'écran, journaux, rapports de plantage…')),
+        el('div', { class: 'txt' }, el('b', {}, t('set.game.openFolder')), el('span', {}, t('set.game.openFolderDesc'))),
         el('div', { class: 'path-row' },
-            el('button', { class: 'btn btn-ghost btn-sm', onclick: () => invoke('open_folder', { kind: 'screenshots' }).catch(showError) }, 'Captures'),
-            el('button', { class: 'btn btn-ghost btn-sm', onclick: () => invoke('open_folder', { kind: 'logs' }).catch(showError) }, 'Journaux'),
-            el('button', { class: 'btn btn-ghost btn-sm', onclick: () => invoke('open_folder', { kind: 'instance' }).catch(showError) }, icon('folder'), 'Jeu')))));
+            el('button', { class: 'btn btn-ghost btn-sm', onclick: () => invoke('open_folder', { kind: 'screenshots' }).catch(showError) }, t('set.game.screenshots')),
+            el('button', { class: 'btn btn-ghost btn-sm', onclick: () => invoke('open_folder', { kind: 'logs' }).catch(showError) }, t('set.game.logs')),
+            el('button', { class: 'btn btn-ghost btn-sm', onclick: () => invoke('open_folder', { kind: 'instance' }).catch(showError) }, icon('folder'), t('set.game.game'))))));
 }
 
 function ramSlider(label, value, min, max, reco, onChange) {
@@ -886,16 +1111,16 @@ function ramSlider(label, value, min, max, reco, onChange) {
     const range = el('input', { class: 'range', type: 'range', min, max, step: 256, value });
     const show = () => {
         const v = parseInt(range.value);
-        out.textContent = `${(v / 1024).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} Go`;
+        out.textContent = `${num(v / 1024, 2)} ${t('unit.gb')}`;
         range.style.setProperty('--p', `${((v - min) / (max - min)) * 100}%`);
     };
     range.addEventListener('input', show);
     range.addEventListener('change', () => onChange(parseInt(range.value)));
     show();
-    const scale = el('div', { class: 'ram-scale' }, el('span', {}, `${(min / 1024).toFixed(0)} Go`), el('span', {}, `${(max / 1024).toFixed(0)} Go`));
+    const scale = el('div', { class: 'ram-scale' }, el('span', {}, `${(min / 1024).toFixed(0)} ${t('unit.gb')}`), el('span', {}, `${(max / 1024).toFixed(0)} ${t('unit.gb')}`));
     if (reco) {
         const pct = ((reco - min) / (max - min)) * 100;
-        scale.append(el('span', { class: 'ram-reco', style: `left:${pct}%` }, '▲ conseillé'));
+        scale.append(el('span', { class: 'ram-reco', style: `left:${pct}%` }, t('set.java.reco')));
     }
     return el('div', { class: 'ram' }, el('div', { class: 'ram-top' }, el('span', {}, label), out), range, scale);
 }
@@ -903,123 +1128,156 @@ function ramSlider(label, value, min, max, reco, onChange) {
 function tabJava(sec) {
     const j = state.settings.java;
     const info = state.info;
-    head(sec, 'Mémoire & Java', `Votre ordinateur a ${(info.totalRamMb / 1024).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Go de mémoire.`);
+    head(sec, t('tab.java'), t('set.java.lead', { gb: num(info.totalRamMb / 1024, 1) }));
     sec.append(el('div', { class: 'group' },
-        el('div', { class: 'field col' }, ramSlider('Mémoire maximale', j.maxRamMb, 1024, info.maxRamMb, info.recommendedRamMb, v => {
+        el('div', { class: 'field col' }, ramSlider(t('set.java.max'), j.maxRamMb, 1024, info.maxRamMb, info.recommendedRamMb, v => {
             j.maxRamMb = v; if (j.minRamMb > v) j.minRamMb = v; saveSettings();
         })),
-        el('div', { class: 'field col' }, ramSlider('Mémoire au démarrage', j.minRamMb, 512, Math.max(1024, info.maxRamMb), null, v => {
+        el('div', { class: 'field col' }, ramSlider(t('set.java.min'), j.minRamMb, 512, Math.max(1024, info.maxRamMb), null, v => {
             j.minRamMb = Math.min(v, j.maxRamMb); saveSettings();
         })),
     ));
 
-    sec.append(el('div', { class: 'group-title' }, 'Java'));
+    sec.append(el('div', { class: 'group-title' }, t('set.java.java')));
     const custom = !!j.executable;
-    const pathInput = el('input', { class: 'input', value: j.executable || '', placeholder: 'Chemin vers javaw.exe', readonly: true });
+    const pathInput = el('input', { class: 'input', value: j.executable || '', placeholder: t('set.java.path'), readonly: true });
     const cardLauncher = el('label', { class: `radio-card${custom ? '' : ' on'}` },
         el('input', { type: 'radio', name: 'java', checked: !custom }),
-        el('div', {}, el('b', {}, 'Java fourni par le launcher (recommandé)'), el('span', {}, 'La bonne version de Java est téléchargée et utilisée automatiquement.')));
+        el('div', {}, el('b', {}, t('set.java.bundled')), el('span', {}, t('set.java.bundledDesc'))));
     const cardCustom = el('label', { class: `radio-card${custom ? ' on' : ''}` },
         el('input', { type: 'radio', name: 'java', checked: custom }),
-        el('div', { style: 'flex:1' }, el('b', {}, 'Java personnalisé'), el('span', {}, 'Pour les utilisateurs avancés. Minecraft 1.20.1 demande Java 17.'),
+        el('div', { style: 'flex:1;min-width:0' }, el('b', {}, t('set.java.custom')), el('span', {}, t('set.java.customDesc')),
             el('div', { class: 'path-row', style: 'margin-top:10px' }, pathInput,
                 el('button', {
                     class: 'btn btn-ghost btn-sm', onclick: async e => {
                         e.preventDefault();
-                        const p = await pick({ title: 'Choisir Java', filters: [{ name: 'Java', extensions: ['exe', ''] }] });
-                        if (p) { j.executable = p; pathInput.value = p; saveSettings(true); switchTab('java'); }
+                        const p = await pick({ title: t('set.java.pick'), filters: [{ name: 'Java', extensions: ['exe', ''] }] });
+                        if (p) { j.executable = p; pathInput.value = p; await saveSettings(true); switchTab('java'); }
                     },
-                }, 'Parcourir'))));
-    cardLauncher.querySelector('input').addEventListener('change', () => { j.executable = null; saveSettings(true); switchTab('java'); });
+                }, t('set.java.browse')))));
+    cardLauncher.querySelector('input').addEventListener('change', async () => { j.executable = null; await saveSettings(true); switchTab('java'); });
     cardCustom.querySelector('input').addEventListener('change', async () => {
         if (!j.executable) {
-            const p = await pick({ title: 'Choisir Java', filters: [{ name: 'Java', extensions: ['exe', ''] }] });
-            if (p) { j.executable = p; saveSettings(true); }
+            const p = await pick({ title: t('set.java.pick'), filters: [{ name: 'Java', extensions: ['exe', ''] }] });
+            if (p) { j.executable = p; await saveSettings(true); }
         }
         switchTab('java');
     });
     sec.append(cardLauncher, cardCustom);
 
-    sec.append(el('div', { class: 'group-title' }, 'Arguments Java'));
-    const ta = el('textarea', { class: 'input', placeholder: 'Laissez vide pour les réglages optimisés du launcher' });
+    sec.append(el('div', { class: 'group-title' }, t('set.java.args')));
+    const ta = el('textarea', { class: 'input', placeholder: t('set.java.argsPh') });
     ta.value = (j.jvmArgs || []).join('\n');
     ta.addEventListener('change', () => { j.jvmArgs = ta.value.split(/\s+/).filter(Boolean); saveSettings(); });
-    sec.append(el('div', { class: 'group' }, el('div', { class: 'field col' }, el('div', { class: 'txt' }, el('span', {}, 'Un argument par ligne. À ne modifier que si vous savez ce que vous faites.')), ta)));
+    sec.append(el('div', { class: 'group' }, el('div', { class: 'field col' }, el('div', { class: 'txt' }, el('span', {}, t('set.java.argsDesc'))), ta)));
 }
 
-function tabMods(sec) {
-    const s = state.server;
-    head(sec, 'Mods', `${s?.modCount ?? 0} mods sont installés automatiquement. Les mods qui ne font pas partie du serveur sont retirés du dossier mods à chaque lancement.`);
-    const opts = s?.optionalMods || [];
-    if (opts.length === 0) {
-        sec.append(el('div', { class: 'group' }, el('div', { class: 'field' }, el('div', { class: 'txt' }, el('span', {}, 'Aucun mod optionnel pour ce serveur.')))));
-    } else {
-        sec.append(el('div', { class: 'group-title' }, 'Mods optionnels'));
-        sec.append(el('div', { class: 'group' }, ...opts.map(m => switchField(m.name, null, m.enabled, async v => {
-            m.enabled = v;
-            try { await invoke('set_optional_mod', { key: m.key, enabled: v }); } catch (e) { showError(e); }
-        }))));
+/** Choix de la langue : système, français ou anglais. */
+function languagePicker() {
+    const l = state.settings.launcher;
+    const current = l.language || 'system';
+    const sysName = localeName(state.info?.systemLocale || navigator.language);
+    const opts = [
+        { v: 'system', label: t('set.l.langSystem', { lang: sysName }), ic: 'globe' },
+        { v: 'fr', label: t('set.l.langFr') },
+        { v: 'en', label: t('set.l.langEn') },
+    ];
+    const seg = el('div', { class: 'segmented', role: 'radiogroup' });
+    for (const o of opts) {
+        seg.append(el('button', {
+            class: `seg${o.v === current ? ' on' : ''}`, role: 'radio', 'aria-checked': String(o.v === current),
+            onclick: async () => {
+                if (l.language === o.v) return;
+                l.language = o.v;
+                await saveSettings(true);
+                if (applyLanguage()) rerenderAll();
+                else switchTab('launcher');
+            },
+        }, o.ic ? icon(o.ic) : null, o.label));
     }
-    sec.append(el('button', { class: 'btn btn-ghost', onclick: () => invoke('open_folder', { kind: 'mods' }).catch(showError) }, icon('folder'), 'Ouvrir le dossier mods'));
+    return el('div', { class: 'field col' },
+        el('div', { class: 'txt' }, el('b', {}, t('set.l.language')), el('span', {}, t('set.l.languageDesc'))), seg);
+}
+
+function tabAccess(sec) {
+    const l = state.settings.launcher;
+    head(sec, t('tab.access'), t('set.a.lead'));
+    const cur = l.uiScale || 1;
+    const seg = el('div', { class: 'segmented sizes', role: 'radiogroup', 'aria-label': t('set.a.size') });
+    for (const v of [1, 1.25, 1.5, 1.75, 2]) {
+        const on = Math.abs(cur - v) < 0.01;
+        seg.append(el('button', {
+            class: `seg${on ? ' on' : ''}`, role: 'radio', 'aria-checked': String(on), style: `font-size:${Math.round(12 + (v - 1) * 8)}px`,
+            onclick: () => setUiScale(v),
+        }, `${Math.round(v * 100)} %`));
+    }
+    sec.append(el('div', { class: 'group' },
+        el('div', { class: 'field col' },
+            el('div', { class: 'txt' }, el('b', {}, t('set.a.size')), el('span', {}, t('set.a.sizeDesc'))),
+            seg,
+            el('div', { class: 'txt' }, el('span', {}, t('set.a.keys')))),
+        switchField(t('set.a.hc'), t('set.a.hcDesc'), l.highContrast, v => { l.highContrast = v; saveSettings(); applyCalm(); }),
+        switchField(t('set.l.calm'), t('set.l.calmDesc'), l.reducedMotion, v => { l.reducedMotion = v; saveSettings(); applyCalm(); }),
+    ));
 }
 
 function tabLauncher(sec) {
     const l = state.settings.launcher;
-    head(sec, 'Launcher', 'Emplacement des fichiers et dépannage.');
+    head(sec, t('tab.launcher'), t('set.l.lead'));
     const dir = el('input', { class: 'input', value: state.info.dataDir, readonly: true });
     sec.append(el('div', { class: 'group' },
+        languagePicker(),
         el('div', { class: 'field col' },
-            el('div', { class: 'txt' }, el('b', {}, 'Dossier du jeu'), el('span', {}, 'Tous les fichiers de Minecraft, de Java et des mods sont stockés ici.')),
+            el('div', { class: 'txt' }, el('b', {}, t('set.l.dir')), el('span', {}, t('set.l.dirDesc'))),
             el('div', { class: 'path-row' }, dir,
                 el('button', {
                     class: 'btn btn-ghost btn-sm', onclick: async () => {
-                        const p = await pick({ directory: true, title: 'Choisir le dossier du jeu' });
+                        const p = await pick({ directory: true, title: t('set.l.pickDir') });
                         if (!p) return;
-                        l.dataDirectory = p; saveSettings(true);
+                        l.dataDirectory = p; await saveSettings(true);
                         state.info = await invoke('app_info'); dir.value = state.info.dataDir;
-                        toast('Dossier du jeu modifié');
+                        toast(t('set.l.dirChanged'));
                     },
-                }, 'Changer'),
+                }, t('set.l.change')),
                 l.dataDirectory ? el('button', {
                     class: 'btn btn-link', onclick: async () => {
-                        l.dataDirectory = null; saveSettings(true);
+                        l.dataDirectory = null; await saveSettings(true);
                         state.info = await invoke('app_info'); switchTab('launcher');
                     },
-                }, 'Par défaut') : null,
-                el('button', { class: 'btn btn-ghost btn-sm', onclick: () => invoke('open_folder', { kind: 'data' }).catch(showError) }, icon('folder'), 'Ouvrir'))),
-        switchField('Animations réduites', 'Moins d\'animations, pour les ordinateurs modestes.', l.reducedMotion, v => { l.reducedMotion = v; saveSettings(); }),
-        switchField('Versions bêta du launcher', 'Recevoir les mises à jour de test avant tout le monde.', l.allowPrerelease, v => { l.allowPrerelease = v; saveSettings(); }),
+                }, t('set.l.default')) : null,
+                el('button', { class: 'btn btn-ghost btn-sm', onclick: () => invoke('open_folder', { kind: 'data' }).catch(showError) }, icon('folder'), t('set.l.open')))),
+        switchField(t('set.l.beta'), t('set.l.betaDesc'), l.allowPrerelease, v => { l.allowPrerelease = v; saveSettings(); }),
     ));
-    sec.append(el('div', { class: 'group-title' }, 'Dépannage'));
+    sec.append(el('div', { class: 'group-title' }, t('set.l.trouble')));
     sec.append(el('div', { class: 'group' },
         el('div', { class: 'field' },
-            el('div', { class: 'txt' }, el('b', {}, 'Vérification complète'), el('span', {}, 'Au prochain lancement, chaque fichier est relu et comparé au serveur (plus long).')),
-            el('button', { class: 'btn btn-ghost btn-sm', onclick: async () => { await invoke('deep_verify'); toast('Le prochain lancement vérifiera chaque fichier'); } }, 'Programmer')),
+            el('div', { class: 'txt' }, el('b', {}, t('set.l.verify')), el('span', {}, t('set.l.verifyDesc'))),
+            el('button', { class: 'btn btn-ghost btn-sm', onclick: async () => { await invoke('deep_verify'); toast(t('set.l.scheduled')); } }, t('set.l.schedule'))),
         el('div', { class: 'field' },
-            el('div', { class: 'txt' }, el('b', {}, 'Réinstallation propre'), el('span', {}, 'Supprime entièrement les fichiers du client pour tout retélécharger. À utiliser si le jeu plante sans raison. Vos comptes sont conservés.')),
-            el('button', { class: 'btn btn-danger btn-sm', onclick: confirmReinstall }, 'Réinstaller le client')),
+            el('div', { class: 'txt' }, el('b', {}, t('set.l.reinstall')), el('span', {}, t('set.l.reinstallDesc'))),
+            el('button', { class: 'btn btn-danger btn-sm', onclick: confirmReinstall }, t('set.l.reinstallBtn'))),
         el('div', { class: 'field' },
-            el('div', { class: 'txt' }, el('b', {}, 'Journaux du launcher'), el('span', {}, 'Utiles si vous devez signaler un problème.')),
-            el('button', { class: 'btn btn-ghost btn-sm', onclick: () => invoke('open_folder', { kind: 'launcher' }).catch(showError) }, icon('folder'), 'Ouvrir')),
+            el('div', { class: 'txt' }, el('b', {}, t('set.l.logs')), el('span', {}, t('set.l.logsDesc'))),
+            el('button', { class: 'btn btn-ghost btn-sm', onclick: () => invoke('open_folder', { kind: 'launcher' }).catch(showError) }, icon('folder'), t('set.l.open'))),
     ));
 }
 
 function tabAbout(sec) {
     sec.append(el('div', { class: 'about-hero' }, el('img', { src: 'img/icon.png', alt: '' }),
-        el('div', {}, el('h3', {}, 'LunarCraft Launcher'), el('p', { class: 'lead', style: 'margin:0' }, `Version ${state.info.version} · moteur Rust`))));
-    const status = el('div', { class: 'txt' }, el('b', {}, state.update ? `Version ${state.update.version} disponible` : 'Mises à jour'),
-        el('span', {}, state.update ? 'Installez-la en un clic, le launcher redémarre tout seul.' : 'Le launcher se met à jour automatiquement.'));
-    const btn = el('button', { class: 'btn btn-gold btn-sm' }, state.update ? 'Installer' : 'Rechercher');
+        el('div', {}, el('h3', {}, 'LunarCraft Launcher'), el('p', { class: 'lead', style: 'margin:0' }, t('set.about.engine', { v: state.info.version })))));
+    const status = el('div', { class: 'txt' }, el('b', {}, state.update ? t('set.about.available', { v: state.update.version }) : t('set.about.updates')),
+        el('span', {}, state.update ? t('set.about.availableDesc') : t('set.about.autoDesc')));
+    const btn = el('button', { class: 'btn btn-primary btn-sm' }, state.update ? t('set.about.install') : t('set.about.check'));
     btn.addEventListener('click', async () => {
         if (state.update) return showUpdate();
-        btn.disabled = true; btn.textContent = 'Recherche…';
+        btn.disabled = true; btn.textContent = t('set.about.checking');
         await checkUpdate(true);
         btn.disabled = false;
         switchTab('about');
     });
     sec.append(el('div', { class: 'group' }, el('div', { class: 'field' }, status, btn)));
     if (state.update?.notes) sec.append(el('div', { class: 'notes' }, state.update.notes));
-    sec.append(el('p', { class: 'lead', style: 'margin-top:24px;font-size:12px' }, 'LunarCraft © 2023-2026 FoudreTeam, Foudremagic. Minecraft est une marque de Mojang AB, ce launcher n\'est pas affilié à Mojang ni à Microsoft.'));
+    sec.append(el('p', { class: 'lead', style: 'margin-top:24px;font-size:12px' }, t('set.about.legal')));
 }
 
 // ---------------------------------------------------------------- Branchements
@@ -1028,18 +1286,24 @@ function bindUi() {
     $('loginBtn').addEventListener('click', doLogin);
     $('loginBack').addEventListener('click', () => { showView('home'); });
     $('playBtn').addEventListener('click', play);
-    $('cancelBtn').addEventListener('click', () => { $('phaseTitle').textContent = 'Annulation…'; invoke('cancel_launch'); });
+    $('optionsBtn').addEventListener('click', () => openSettings('game'));
+    $('cancelBtn').addEventListener('click', () => { $('phaseTitle').textContent = t('play.cancelling'); invoke('cancel_launch'); });
     $('logBtn').addEventListener('click', () => openGameLog());
-    $('openSettings').addEventListener('click', () => openSettings('account'));
-    $('settingsBackdrop').addEventListener('click', closeSettings);
-    $('settingsClose').addEventListener('click', closeSettings);
     $('accountChip').addEventListener('click', e => { e.stopPropagation(); toggleAccountMenu(); });
     document.addEventListener('click', e => { if (!e.target.closest('#accountMenu')) toggleAccountMenu(false); });
-    $('newsRefresh').addEventListener('click', refreshNews);
+    $('seeAllNews').addEventListener('click', () => navigate('news'));
+    $('newsRefresh').addEventListener('click', () => { state.news = null; renderNews(); refreshNews(); });
     $('updatePill').addEventListener('click', showUpdate);
-    for (const t of document.querySelectorAll('.tab')) t.addEventListener('click', () => switchTab(t.dataset.tab));
+    for (const b of document.querySelectorAll('.navtab')) b.addEventListener('click', () => navigate(b.dataset.view));
+    for (const b of document.querySelectorAll('.tab')) b.addEventListener('click', () => switchTab(b.dataset.tab));
     document.addEventListener('keydown', e => {
-        if (e.key === 'Escape' && !$('modal-root').children.length) closeSettings();
+        // Ctrl + / Ctrl − / Ctrl 0 : taille de l'interface.
+        if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+            if (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd') { e.preventDefault(); stepUiScale(1); return; }
+            if (e.key === '-' || e.key === '_' || e.code === 'NumpadSubtract') { e.preventDefault(); stepUiScale(-1); return; }
+            if (e.key === '0' || e.code === 'Numpad0') { e.preventDefault(); stepUiScale(0); return; }
+        }
+        if (e.key === 'Escape' && !$('modal-root').children.length && currentView !== 'home' && currentView !== 'login') showView('home');
     });
 
     listen('launch://progress', onLaunchProgress);
@@ -1051,7 +1315,7 @@ function bindUi() {
     listen('update://progress', ([done, total]) => {
         const pill = $('updatePill');
         pill.querySelector('.bar').style.width = `${total ? (done / total) * 100 : 0}%`;
-        pill.querySelector('span').textContent = `Téléchargement ${total ? Math.round((done / total) * 100) : 0}%`;
+        pill.querySelector('span').textContent = t('upd.downloadingPct', { pct: total ? Math.round((done / total) * 100) : 0 });
     });
 }
 

@@ -1,10 +1,28 @@
 // Mini launcher : vérifie et installe les mises à jour du launcher avant de l'ouvrir.
 
+import { t, setLang, resolveLang, locale } from './i18n.js';
+
 const T = window.__TAURI__;
 const $ = id => document.getElementById(id);
 
 function mo(n) {
-    return `${(n / 1048576).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Mo`;
+    return `${(n / 1048576).toLocaleString(locale(), { maximumFractionDigits: 1 })} ${t('unit.mb')}`;
+}
+
+/** Langue choisie dans le launcher (ou celle du système). */
+async function initLanguage() {
+    try {
+        setLang(await T.core.invoke('ui_language'));
+    } catch {
+        setLang(resolveLang('system'));
+    }
+    // Même taille d'interface que le launcher (réglage Accessibilité).
+    try {
+        const s = await T.core.invoke('get_settings');
+        const scale = s?.launcher?.uiScale || 1;
+        if (scale > 1) await T.webview?.getCurrentWebview?.().setZoom(scale);
+    } catch { /* taille par défaut */ }
+    $('msg').textContent = t('boot.starting');
 }
 
 function stars() {
@@ -32,21 +50,21 @@ T.event.listen('bootstrap://status', e => {
     const s = e.payload;
     const bar = $('bar');
     if (s.step === 'checking') {
-        $('msg').textContent = 'Recherche de mises à jour…';
+        $('msg').textContent = t('boot.checking');
     } else if (s.step === 'downloading') {
-        $('msg').textContent = `Mise à jour ${s.version} : téléchargement…`;
+        $('msg').textContent = t('boot.downloading', { version: s.version });
         bar.parentElement.classList.add('determinate');
         const pct = s.total ? Math.min(100, (s.done / s.total) * 100) : 0;
         bar.style.width = `${pct}%`;
         $('detail').textContent = s.total ? `${mo(s.done)} / ${mo(s.total)}` : '';
     } else if (s.step === 'installing') {
-        $('msg').textContent = `Installation de la version ${s.version}…`;
+        $('msg').textContent = t('boot.installing', { version: s.version });
         bar.parentElement.classList.remove('determinate');
         bar.style.width = '';
-        $('detail').textContent = 'Le launcher va redémarrer tout seul.';
+        $('detail').textContent = t('boot.restart');
     } else if (s.step === 'opening') {
-        $('msg').textContent = 'Ouverture du launcher…';
-        $('detail').textContent = 'La mise à jour sera proposée dans le launcher.';
+        $('msg').textContent = t('boot.opening');
+        $('detail').textContent = t('boot.later');
     }
 });
 
@@ -73,6 +91,7 @@ async function fitWindow() {
 
 stars();
 requestAnimationFrame(async () => {
+    await initLanguage();
     await fitWindow();
     await T.window.getCurrentWindow().show();
     T.core.invoke('bootstrap');

@@ -1,5 +1,8 @@
 //! LunarCraft Launcher : moteur en Rust, interface web légère (Tauri).
 
+#[macro_use]
+mod i18n;
+
 mod auth;
 mod bootstrap;
 mod config;
@@ -45,6 +48,8 @@ struct AppInfo {
     data_dir: String,
     default_data_dir: String,
     launched_once: bool,
+    /// Langue du système (ex. « fr-FR »), pour le réglage « Langue du système ».
+    system_locale: String,
 }
 
 #[tauri::command]
@@ -59,7 +64,14 @@ fn app_info(state: State<'_, AppState>) -> AppInfo {
         data_dir: cfg.data_dir().to_string_lossy().into(),
         default_data_dir: paths::default_data_dir().to_string_lossy().into(),
         launched_once: cfg.launched_once,
+        system_locale: i18n::system_locale(),
     }
+}
+
+/// Langue effective de l'interface (« fr » ou « en »), pour le mini launcher.
+#[tauri::command]
+fn ui_language(state: State<'_, AppState>) -> &'static str {
+    i18n::resolve(&state.config.lock().settings.launcher.language)
 }
 
 /// L'interface est dessinée : on affiche la fenêtre (évite le flash blanc au démarrage).
@@ -86,7 +98,10 @@ fn save_settings(state: State<'_, AppState>, settings: Settings) -> AppResult<Se
         // Changer de dossier de données pendant un lancement casserait tout.
         let cfg = state.config.lock();
         if cfg.settings.launcher.data_directory != settings.launcher.data_directory {
-            return Err(AppError::other("Réglage refusé", "Impossible de changer de dossier pendant que le jeu se lance ou tourne."));
+            return Err(AppError::other(
+                tr!("Réglage refusé", "Setting refused"),
+                tr!("Impossible de changer de dossier pendant que le jeu se lance ou tourne.", "The folder can't be changed while the game is launching or running."),
+            ));
         }
     }
     let mut cfg = state.config.lock();
@@ -95,7 +110,8 @@ fn save_settings(state: State<'_, AppState>, settings: Settings) -> AppResult<Se
     // Passage par la sérialisation pour appliquer les mêmes corrections qu'au chargement.
     let mut fixed: config::Config = serde_json::from_str(&json).unwrap_or_default();
     std::mem::swap(&mut *cfg, &mut fixed);
-    cfg.save().map_err(|e| AppError::io("Enregistrement des réglages", e))?;
+    i18n::apply(&cfg.settings.launcher.language);
+    cfg.save().map_err(|e| AppError::io(tr!("Enregistrement des réglages", "Saving settings"), e))?;
     Ok(cfg.settings.clone())
 }
 
@@ -130,7 +146,7 @@ fn select_account(state: State<'_, AppState>, uuid: String) -> AppResult<()> {
     let mut cfg = state.config.lock();
     if cfg.accounts.iter().any(|a| a.uuid == uuid) {
         cfg.selected_account = Some(uuid);
-        cfg.save().map_err(|e| AppError::io("Enregistrement", e))?;
+        cfg.save().map_err(|e| AppError::io(tr!("Enregistrement", "Saving"), e))?;
     }
     Ok(())
 }
@@ -139,7 +155,7 @@ fn select_account(state: State<'_, AppState>, uuid: String) -> AppResult<()> {
 fn remove_account(state: State<'_, AppState>, uuid: String) -> AppResult<()> {
     let mut cfg = state.config.lock();
     cfg.remove_account(&uuid);
-    cfg.save().map_err(|e| AppError::io("Enregistrement", e))
+    cfg.save().map_err(|e| AppError::io(tr!("Enregistrement", "Saving"), e))
 }
 
 /// Ouvre la fenêtre de connexion Microsoft puis récupère le compte Minecraft.
@@ -151,7 +167,7 @@ async fn login(app: AppHandle, state: State<'_, AppState>) -> AppResult<AccountS
             if let Some(w) = app.get_webview_window("msauth") {
                 let _ = w.set_focus();
             }
-            return Err(AppError::new("login-open", "Connexion en cours", "La fenêtre de connexion est déjà ouverte."));
+            return Err(AppError::new("login-open", tr!("Connexion en cours", "Sign-in in progress"), tr!("La fenêtre de connexion est déjà ouverte.", "The sign-in window is already open.")));
         }
         *open = true;
     }
@@ -173,11 +189,11 @@ async fn login_inner(app: &AppHandle, state: &AppState) -> AppResult<AccountSumm
         }
     };
 
-    let url: url::Url = auth::login_url().parse().map_err(|_| AppError::other("Connexion", "Adresse invalide"))?;
+    let url: url::Url = auth::login_url().parse().map_err(|_| AppError::other(tr!("Connexion", "Sign-in"), tr!("Adresse invalide", "Invalid address")))?;
     let send_nav = send.clone();
     let parent = app.get_webview_window("main");
     let mut builder = WebviewWindowBuilder::new(app, "msauth", WebviewUrl::External(url))
-        .title("Connexion à votre compte Microsoft")
+        .title(tr!("Connexion à votre compte Microsoft", "Sign in to your Microsoft account"))
         .inner_size(520.0, 680.0)
         .resizable(false)
         .center()
@@ -196,30 +212,30 @@ async fn login_inner(app: &AppHandle, state: &AppState) -> AppResult<AccountSumm
                 send_nav(match (code, error) {
                     (Some(c), _) => Ok(c),
                     (None, Some(e)) if e.contains("access_denied") || e.contains("cancel") => {
-                        Err(AppError::new("login-cancelled", "Connexion annulée", "La connexion a été annulée."))
+                        Err(AppError::new("login-cancelled", tr!("Connexion annulée", "Sign-in cancelled"), tr!("La connexion a été annulée.", "The sign-in was cancelled.")))
                     }
-                    (None, e) => Err(AppError::new("auth-invalid", "Connexion refusée", e.unwrap_or_default())),
+                    (None, e) => Err(AppError::new("auth-invalid", tr!("Connexion refusée", "Sign-in refused"), e.unwrap_or_default())),
                 });
                 return false;
             }
             true
         });
     if let Some(p) = &parent {
-        builder = builder.parent(p).map_err(|e| AppError::other("Connexion", e.to_string()))?;
+        builder = builder.parent(p).map_err(|e| AppError::other(tr!("Connexion", "Sign-in"), e.to_string()))?;
     }
-    let win = builder.build().map_err(|e| AppError::other("Connexion", format!("Fenêtre de connexion impossible : {e}")))?;
+    let win = builder.build().map_err(|e| AppError::other(tr!("Connexion", "Sign-in"), tr!("Fenêtre de connexion impossible : {e}", "Couldn't open the sign-in window: {e}")))?;
     {
         let send_close = send.clone();
         win.on_window_event(move |e| {
             if matches!(e, tauri::WindowEvent::Destroyed) {
-                send_close(Err(AppError::new("login-cancelled", "Connexion annulée", "La fenêtre de connexion a été fermée.")));
+                send_close(Err(AppError::new("login-cancelled", tr!("Connexion annulée", "Sign-in cancelled"), tr!("La fenêtre de connexion a été fermée.", "The sign-in window was closed."))));
             }
         });
     }
 
     let code = rx
         .await
-        .unwrap_or_else(|_| Err(AppError::new("login-cancelled", "Connexion annulée", "La fenêtre de connexion a été fermée.")));
+        .unwrap_or_else(|_| Err(AppError::new("login-cancelled", tr!("Connexion annulée", "Sign-in cancelled"), tr!("La fenêtre de connexion a été fermée.", "The sign-in window was closed."))));
     let _ = win.destroy();
     let code = code?;
 
@@ -232,7 +248,7 @@ async fn login_inner(app: &AppHandle, state: &AppState) -> AppResult<AccountSumm
     let summary = AccountSummary { uuid: account.uuid.clone(), name: account.name.clone() };
     let mut cfg = state.config.lock();
     cfg.upsert_account(account);
-    cfg.save().map_err(|e| AppError::io("Enregistrement du compte", e))?;
+    cfg.save().map_err(|e| AppError::io(tr!("Enregistrement du compte", "Saving the account"), e))?;
     Ok(summary)
 }
 
@@ -263,7 +279,7 @@ struct ServerInfo {
 #[tauri::command]
 async fn server_info(state: State<'_, AppState>, refresh: bool) -> AppResult<ServerInfo> {
     let d = state.distribution(refresh).await?;
-    let s = d.main_server().ok_or_else(|| AppError::other("Distribution", "Aucun serveur."))?;
+    let s = d.main_server().ok_or_else(|| AppError::other("Distribution", tr!("Aucun serveur.", "No server.")))?;
     let optional = state.config.lock().optional_mods.clone();
     Ok(ServerInfo {
         id: s.id.clone(),
@@ -283,13 +299,13 @@ async fn server_info(state: State<'_, AppState>, refresh: bool) -> AppResult<Ser
 fn set_optional_mod(state: State<'_, AppState>, key: String, enabled: bool) -> AppResult<()> {
     let mut cfg = state.config.lock();
     cfg.optional_mods.insert(key, enabled);
-    cfg.save().map_err(|e| AppError::io("Enregistrement", e))
+    cfg.save().map_err(|e| AppError::io(tr!("Enregistrement", "Saving"), e))
 }
 
 #[tauri::command]
 async fn server_status(state: State<'_, AppState>) -> AppResult<status::ServerStatus> {
     let d = state.distribution(false).await?;
-    let s = d.main_server().ok_or_else(|| AppError::other("Distribution", "Aucun serveur."))?;
+    let s = d.main_server().ok_or_else(|| AppError::other("Distribution", tr!("Aucun serveur.", "No server.")))?;
     let (host, port) = s.host_port();
     Ok(status::ping(&host, port).await)
 }
@@ -311,7 +327,7 @@ async fn launch_game(app: AppHandle, state: State<'_, AppState>) -> AppResult<()
     let token = {
         let mut slot = state.launch.lock();
         if slot.is_some() {
-            return Err(AppError::new("launch-running", "Lancement en cours", "Le jeu est déjà en train de se lancer."));
+            return Err(AppError::new("launch-running", tr!("Lancement en cours", "Launch in progress"), tr!("Le jeu est déjà en train de se lancer.", "The game is already launching.")));
         }
         let t = CancellationToken::new();
         *slot = Some(t.clone());
@@ -352,7 +368,7 @@ fn open_path(path: &Path) -> AppResult<()> {
     if !path.exists() {
         let _ = std::fs::create_dir_all(path);
     }
-    tauri_plugin_opener::open_path(path, None::<&str>).map_err(|e| AppError::other("Ouverture impossible", e.to_string()))
+    tauri_plugin_opener::open_path(path, None::<&str>).map_err(|e| AppError::other(tr!("Ouverture impossible", "Couldn't open"), e.to_string()))
 }
 
 #[tauri::command]
@@ -373,7 +389,7 @@ async fn open_folder(state: State<'_, AppState>, kind: String) -> AppResult<()> 
         "logs" => instance.join("logs"),
         "crash" => instance.join("crash-reports"),
         "launcher" => paths::launcher_dir().join("logs"),
-        _ => return Err(AppError::other("Dossier inconnu", kind)),
+        _ => return Err(AppError::other(tr!("Dossier inconnu", "Unknown folder"), kind)),
     };
     open_path(&path)
 }
@@ -388,18 +404,18 @@ async fn open_crash_report(state: State<'_, AppState>, path: String) -> AppResul
         .map(|d| d.file_name().map(|n| n == "crash-reports").unwrap_or(false) && paths::path_key(d).starts_with(&paths::path_key(&gp.instances)))
         .unwrap_or(false);
     if !inside || !p.is_file() {
-        return Err(AppError::other("Ouverture impossible", "Rapport introuvable."));
+        return Err(AppError::other(tr!("Ouverture impossible", "Couldn't open"), tr!("Rapport introuvable.", "Report not found.")));
     }
     open_path(&p)
 }
 
 #[tauri::command]
 fn open_url(url: String) -> AppResult<()> {
-    let parsed: url::Url = url.parse().map_err(|_| AppError::other("Lien invalide", url.clone()))?;
+    let parsed: url::Url = url.parse().map_err(|_| AppError::other(tr!("Lien invalide", "Invalid link"), url.clone()))?;
     if parsed.scheme() != "https" && parsed.scheme() != "http" {
-        return Err(AppError::other("Lien refusé", url));
+        return Err(AppError::other(tr!("Lien refusé", "Link refused"), url));
     }
-    tauri_plugin_opener::open_url(parsed.as_str(), None::<&str>).map_err(|e| AppError::other("Ouverture impossible", e.to_string()))
+    tauri_plugin_opener::open_url(parsed.as_str(), None::<&str>).map_err(|e| AppError::other(tr!("Ouverture impossible", "Couldn't open"), e.to_string()))
 }
 
 // ---------------------------------------------------------------------------
@@ -408,10 +424,10 @@ fn open_url(url: String) -> AppResult<()> {
 #[tauri::command]
 async fn clean_reinstall(state: State<'_, AppState>) -> AppResult<()> {
     if state.game_running() {
-        return Err(AppError::new("game-running", "Jeu en cours", "Fermez Minecraft avant de réinstaller le client."));
+        return Err(AppError::new("game-running", tr!("Jeu en cours", "Game running"), tr!("Fermez Minecraft avant de réinstaller le client.", "Close Minecraft before reinstalling the client.")));
     }
     if state.launch.lock().is_some() {
-        return Err(AppError::new("launch-running", "Lancement en cours", "Attendez la fin du lancement (ou annulez-le)."));
+        return Err(AppError::new("launch-running", tr!("Lancement en cours", "Launch in progress"), tr!("Attendez la fin du lancement (ou annulez-le).", "Wait for the launch to finish (or cancel it).")));
     }
     let data = state.config.lock().data_dir();
     let plan = reinstall::plan(&data, &paths::launcher_dir())?;
@@ -419,15 +435,16 @@ async fn clean_reinstall(state: State<'_, AppState>) -> AppResult<()> {
     state.index.clear();
     let failed = tokio::task::spawn_blocking(move || reinstall::run(&plan))
         .await
-        .map_err(|e| AppError::other("Réinstallation", e.to_string()))?;
+        .map_err(|e| AppError::other(tr!("Réinstallation", "Reinstall"), e.to_string()))?;
     state.index.clear();
     state.index.save();
     if !failed.is_empty() {
         return Err(AppError::new(
             "reinstall-locked",
-            "Réinstallation incomplète",
-            format!(
+            tr!("Réinstallation incomplète", "Reinstall incomplete"),
+            tr!(
                 "Certains fichiers n'ont pas pu être supprimés (ils sont sûrement ouverts par un autre programme) :\n{}",
+                "Some files couldn't be deleted (they're probably open in another program):\n{}",
                 failed.iter().map(|p| p.display().to_string()).collect::<Vec<_>>().join("\n")
             ),
         ));
@@ -456,13 +473,13 @@ async fn check_update(state: State<'_, AppState>) -> AppResult<Option<updater::U
 #[tauri::command]
 async fn install_update(app: AppHandle, state: State<'_, AppState>) -> AppResult<()> {
     if state.game_running() || state.launch.lock().is_some() {
-        return Err(AppError::other("Mise à jour", "Attendez la fin du lancement ou de la partie."));
+        return Err(AppError::other(tr!("Mise à jour", "Update"), tr!("Attendez la fin du lancement ou de la partie.", "Wait until the launch or the game is over.")));
     }
     let info = state
         .update
         .lock()
         .clone()
-        .ok_or_else(|| AppError::other("Mise à jour", "Aucune mise à jour disponible."))?;
+        .ok_or_else(|| AppError::other(tr!("Mise à jour", "Update"), tr!("Aucune mise à jour disponible.", "No update available.")))?;
     let app2 = app.clone();
     let path = updater::download(&state.http, &info, move |done, total| {
         let _ = app2.emit("update://progress", (done, total));
@@ -517,6 +534,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .manage(AppState::new())
         .setup(|app| {
+            i18n::apply(&app.state::<AppState>().config.lock().settings.launcher.language);
             // Développement : LUNARCRAFT_AUTOLAUNCH=1 lance le jeu sans cliquer (tests de bout en bout).
             #[cfg(debug_assertions)]
             if std::env::var("LUNARCRAFT_AUTOLAUNCH").as_deref() == Ok("1") {
@@ -541,6 +559,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             app_info,
+            ui_language,
             window_ready,
             bootstrap::bootstrap,
             get_settings,
