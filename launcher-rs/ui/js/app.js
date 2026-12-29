@@ -582,7 +582,14 @@ async function doLogin() {
         return true;
     } catch (e) {
         const err = asError(e);
-        if (err.code !== 'login-cancelled' && err.code !== 'login-open') {
+        if (err.code === 'login-blank') {
+            const win = state.info.os === 'windows';
+            showError(err, [
+                { label: t('login.logs'), kind: 'link', left: true, onClick: () => { invoke('open_folder', { kind: 'launcher' }); return false; } },
+                win && { label: t('login.webview'), kind: 'ghost', onClick: () => { invoke('open_url', { url: 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' }).catch(showError); return false; } },
+                { label: t('common.retry'), kind: 'primary', onClick: () => { setTimeout(doLogin, 50); } },
+            ].filter(Boolean));
+        } else if (err.code !== 'login-cancelled' && err.code !== 'login-open') {
             showError(err, [
                 { label: t('play.close'), kind: 'link' },
                 { label: t('common.retry'), kind: 'primary', onClick: () => { setTimeout(doLogin, 50); } },
@@ -1308,6 +1315,7 @@ function bindUi() {
 
     listen('launch://progress', onLaunchProgress);
     listen('auth://step', onAuthStep);
+    listen('auth://blank-retry', () => toast(t('login.blankRetry'), 'info', 7000));
     listen('auth://begin', () => $('loginSteps').classList.remove('hidden'));
     listen('game://state', onGameState);
     listen('game://exit', onGameExit);

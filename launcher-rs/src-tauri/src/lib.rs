@@ -14,6 +14,7 @@ mod launch;
 mod maven;
 mod mods;
 mod mojang;
+mod msauth;
 mod news;
 mod paths;
 mod reinstall;
@@ -23,11 +24,9 @@ mod system;
 mod updater;
 
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 
-use parking_lot::Mutex;
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tokio_util::sync::CancellationToken;
 
 use crate::config::Settings;
@@ -164,9 +163,7 @@ async fn login(app: AppHandle, state: State<'_, AppState>) -> AppResult<AccountS
     {
         let mut open = state.login_open.lock();
         if *open {
-            if let Some(w) = app.get_webview_window("msauth") {
-                let _ = w.set_focus();
-            }
+            msauth::focus(&app);
             return Err(AppError::new("login-open", tr!("Connexion en cours", "Sign-in in progress"), tr!("La fenêtre de connexion est déjà ouverte.", "The sign-in window is already open.")));
         }
         *open = true;
@@ -177,67 +174,7 @@ async fn login(app: AppHandle, state: State<'_, AppState>) -> AppResult<AccountS
 }
 
 async fn login_inner(app: &AppHandle, state: &AppState) -> AppResult<AccountSummary> {
-    type Reply = AppResult<String>;
-    let (tx, rx) = tokio::sync::oneshot::channel::<Reply>();
-    let tx = Arc::new(Mutex::new(Some(tx)));
-    let send = {
-        let tx = tx.clone();
-        move |r: Reply| {
-            if let Some(t) = tx.lock().take() {
-                let _ = t.send(r);
-            }
-        }
-    };
-
-    let url: url::Url = auth::login_url().parse().map_err(|_| AppError::other(tr!("Connexion", "Sign-in"), tr!("Adresse invalide", "Invalid address")))?;
-    let send_nav = send.clone();
-    let parent = app.get_webview_window("main");
-    let mut builder = WebviewWindowBuilder::new(app, "msauth", WebviewUrl::External(url))
-        .title(tr!("Connexion à votre compte Microsoft", "Sign in to your Microsoft account"))
-        .inner_size(520.0, 680.0)
-        .resizable(false)
-        .center()
-        .on_navigation(move |u| {
-            if u.as_str().starts_with(auth::REDIRECT_URI) {
-                let mut code = None;
-                let mut error = None;
-                for (k, v) in u.query_pairs() {
-                    match k.as_ref() {
-                        "code" => code = Some(v.to_string()),
-                        "error_description" => error = Some(v.to_string()),
-                        "error" if error.is_none() => error = Some(v.to_string()),
-                        _ => {}
-                    }
-                }
-                send_nav(match (code, error) {
-                    (Some(c), _) => Ok(c),
-                    (None, Some(e)) if e.contains("access_denied") || e.contains("cancel") => {
-                        Err(AppError::new("login-cancelled", tr!("Connexion annulée", "Sign-in cancelled"), tr!("La connexion a été annulée.", "The sign-in was cancelled.")))
-                    }
-                    (None, e) => Err(AppError::new("auth-invalid", tr!("Connexion refusée", "Sign-in refused"), e.unwrap_or_default())),
-                });
-                return false;
-            }
-            true
-        });
-    if let Some(p) = &parent {
-        builder = builder.parent(p).map_err(|e| AppError::other(tr!("Connexion", "Sign-in"), e.to_string()))?;
-    }
-    let win = builder.build().map_err(|e| AppError::other(tr!("Connexion", "Sign-in"), tr!("Fenêtre de connexion impossible : {e}", "Couldn't open the sign-in window: {e}")))?;
-    {
-        let send_close = send.clone();
-        win.on_window_event(move |e| {
-            if matches!(e, tauri::WindowEvent::Destroyed) {
-                send_close(Err(AppError::new("login-cancelled", tr!("Connexion annulée", "Sign-in cancelled"), tr!("La fenêtre de connexion a été fermée.", "The sign-in window was closed."))));
-            }
-        });
-    }
-
-    let code = rx
-        .await
-        .unwrap_or_else(|_| Err(AppError::new("login-cancelled", tr!("Connexion annulée", "Sign-in cancelled"), tr!("La fenêtre de connexion a été fermée.", "The sign-in window was closed."))));
-    let _ = win.destroy();
-    let code = code?;
+    let code = msauth::ask_code(app).await?;
 
     let _ = app.emit("auth://begin", ());
     let app2 = app.clone();
@@ -521,6 +458,7 @@ fn init_logging() {
 pub fn run() {
     init_logging();
     tracing::info!("LunarCraft Launcher {} démarré", env!("CARGO_PKG_VERSION"));
+    tracing::info!("Système : {}, moteur web : {}", system::os_name(), msauth::engine_version());
 
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
@@ -549,6 +487,18 @@ pub fn run() {
                     match res {
                         Ok(()) => tracing::info!("AUTOLAUNCH: jeu lancé"),
                         Err(e) => tracing::error!("AUTOLAUNCH: échec : {e}"),
+                    }
+                });
+            }
+            // Développement : LUNARCRAFT_AUTOLOGIN=1 ouvre la connexion Microsoft sans cliquer.
+            #[cfg(debug_assertions)]
+            if std::env::var("LUNARCRAFT_AUTOLOGIN").as_deref() == Ok("1") {
+                let handle = app.handle().clone();
+                tauri::async_runtime::spawn(async move {
+                    tokio::time::sleep(std::time::Duration::from_secs(6)).await;
+                    match msauth::ask_code(&handle).await {
+                        Ok(_) => tracing::info!("AUTOLOGIN: code reçu"),
+                        Err(e) => tracing::info!("AUTOLOGIN: {} : {e}", e.code),
                     }
                 });
             }
